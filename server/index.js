@@ -43,6 +43,8 @@ const upload = multer({
 
 const app = express()
 app.use(cors({ origin: process.env.CLIENT_URL || 'http://localhost:5173' }))
+// Stripe signs the exact bytes it sends, so this route has to read the body before express.json().
+app.post('/api/payments/webhook', express.raw({ type: 'application/json' }), stripeWebhook)
 app.use(express.json())
 app.use(passport.initialize())
 app.use('/uploads', express.static(path.join(__dirname, 'uploads')))
@@ -915,30 +917,72 @@ app.post('/api/payments/confirm', auth, async (req, res) => {
       return res.status(400).json({ message: 'Payment not completed' })
     }
 
-    if (await Transaction.getByStripeId(intent.id)) return res.json({ message: 'Payment already confirmed' })
-
-    if (!await Booking.transition(booking.id, ['approved'], 'paid', intent.id)) {
-      const now = await Booking.findById(booking.id)
-      if (now.stripe_payment_id !== intent.id) {
-        // It was cancelled or expired while the card was being charged.
-        try {
-          await stripe.refunds.create({ payment_intent: intent.id })
-        } catch (err) {
-          if (err.code !== 'charge_already_refunded') throw err
-        }
-        return res.status(409).json({ message: 'This booking is no longer available, so we refunded your payment.', refunded: true })
-      }
+    if (await settlePayment(booking, intent) === 'refunded') {
+      return res.status(409).json({ message: 'This booking is no longer available, so we refunded your payment.', refunded: true })
     }
-    await Transaction.create({ bookingId: booking.id, amount: booking.total_price, stripeId: intent.id })
-    await createNotification(booking.host_id, 'new_booking', `${booking.driver_name} paid ৳${booking.total_price} for ${booking.spot_title}. The booking is confirmed.`, `/host/bookings/${booking.id}`)
-    await createNotification(booking.driver_id, 'payment_confirmed', `Payment confirmed for ${booking.spot_title}`, `/driver/bookings/${booking.id}`)
-
     res.json({ message: 'Payment confirmed' })
   } catch (err) {
     console.error(err)
     res.status(500).json({ message: 'Server error' })
   }
 })
+
+// Records a successful charge against its booking. The browser and the Stripe webhook both call this,
+// sometimes at the same moment, so only whoever writes the transaction sends the notifications.
+// Returns 'paid', or 'refunded' when the booking can no longer be honoured.
+async function settlePayment(booking, intent) {
+  if (await Transaction.getByStripeId(intent.id)) return 'paid'
+
+  if (!await Booking.transition(booking.id, ['approved'], 'paid', intent.id)) {
+    const now = await Booking.findById(booking.id)
+    const ours = now.stripe_payment_id === intent.id
+    if (ours && now.status === 'cancelled') return 'refunded' // cancelling already refunded it
+    if (!ours) {
+      // It was cancelled or expired while the card was being charged.
+      try {
+        await stripe.refunds.create({ payment_intent: intent.id })
+        await createNotification(booking.driver_id, 'payment_refunded', `${booking.spot_title} was no longer available, so we refunded your ৳${booking.total_price}.`, `/driver/bookings/${booking.id}`)
+      } catch (err) {
+        if (err.code !== 'charge_already_refunded') throw err
+      }
+      return 'refunded'
+    }
+  }
+
+  try {
+    await Transaction.create({ bookingId: booking.id, amount: booking.total_price, stripeId: intent.id })
+  } catch (err) {
+    if (err.code === '23505') return 'paid' // the other caller got there first
+    throw err
+  }
+  await createNotification(booking.host_id, 'new_booking', `${booking.driver_name} paid ৳${booking.total_price} for ${booking.spot_title}. The booking is confirmed.`, `/host/bookings/${booking.id}`)
+  await createNotification(booking.driver_id, 'payment_confirmed', `Payment confirmed for ${booking.spot_title}`, `/driver/bookings/${booking.id}`)
+  return 'paid'
+}
+
+// Finishes a payment when the driver's browser never came back to confirm it.
+async function stripeWebhook(req, res) {
+  let event
+  try {
+    event = stripe.webhooks.constructEvent(req.body, req.headers['stripe-signature'], process.env.STRIPE_WEBHOOK_SECRET)
+  } catch (err) {
+    console.error('Stripe webhook rejected:', err.message)
+    return res.status(400).json({ message: 'Invalid signature' })
+  }
+  if (event.type !== 'payment_intent.succeeded') return res.json({ received: true })
+
+  try {
+    const intent = event.data.object
+    const booking = intent.metadata?.bookingId && await Booking.findById(intent.metadata.bookingId)
+    // Anything that doesn't match is left alone: another environment may share these Stripe keys.
+    if (booking && intent.amount === paisa(booking) && intent.currency === 'bdt') await settlePayment(booking, intent)
+    else console.warn(`Stripe webhook: no matching booking for payment ${intent.id}`)
+    res.json({ received: true })
+  } catch (err) {
+    console.error(err)
+    res.status(500).json({ message: 'Server error' }) // Stripe retries
+  }
+}
 
 // ══════════════════════════════════════════════════════════════════════════
 // KYC REQUESTS (admin)
