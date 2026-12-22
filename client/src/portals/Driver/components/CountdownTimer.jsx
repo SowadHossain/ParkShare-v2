@@ -1,36 +1,26 @@
-import { useState, useEffect } from 'react'
+import { useEffect, useState } from 'react'
+import { time } from '../../../utils/format.js'
 
-export default function CountdownTimer({ endTime }) {
-  const [remaining, setRemaining] = useState(getRem())
+const pad = n => String(n).padStart(2, '0')
 
-  function getRem() {
-    const diff = new Date(endTime) - Date.now()
-    if (diff <= 0) return null
-    const h = Math.floor(diff / 3600000)
-    const m = Math.floor((diff % 3600000) / 60000)
-    const s = Math.floor((diff % 60000) / 1000)
-    return { h, m, s, total: diff }
-  }
+export default function CountdownTimer({ endTime, onEnd }) {
+  const [left, setLeft] = useState(() => new Date(endTime) - Date.now())
+  const ended = left <= 0
 
   useEffect(() => {
-    const t = setInterval(() => setRemaining(getRem()), 1000)
-    return () => clearInterval(t)
-  }, [endTime])
+    if (ended) { onEnd?.(); return }
+    const tick = setInterval(() => setLeft(new Date(endTime) - Date.now()), 1000)
+    return () => clearInterval(tick)
+  }, [endTime, ended])
 
-  if (!remaining) return (
-    <div className="p-4 bg-paper2 rounded-2xl text-center">
-      <div className="font-mono text-sm text-muted">Session ended</div>
-    </div>
-  )
-
-  const pad = n => String(n).padStart(2, '0')
-
+  const seconds = Math.max(0, Math.floor(left / 1000))
   return (
-    <div className="p-4 bg-ink text-paper rounded-2xl text-center">
-      <div className="font-mono text-[11px] text-lime tracking-widest mb-2">TIME REMAINING</div>
-      <div className="font-mono text-4xl font-bold tracking-tight">
-        {pad(remaining.h)}:{pad(remaining.m)}:{pad(remaining.s)}
+    <div role="timer" className="p-5 mb-5 bg-ink text-paper rounded-panel">
+      <div className="text-sm font-semibold">{ended ? 'Your time is up' : 'Time left'}</div>
+      <div className="mt-1 font-mono text-4xl font-bold">
+        {pad(Math.floor(seconds / 3600))}:{pad(Math.floor(seconds / 60) % 60)}:{pad(seconds % 60)}
       </div>
+      <div className="mt-1 text-sm text-paper/70">Leave by {time(endTime)}</div>
     </div>
   )
 }

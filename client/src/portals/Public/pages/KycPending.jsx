@@ -1,13 +1,37 @@
-import { useAuth } from '../../../context/AuthContext.jsx'
-import { useNavigate } from 'react-router-dom'
+import { useState } from 'react'
+import axios from 'axios'
+import { useAuth, API } from '../../../context/AuthContext.jsx'
+import { Navigate, useNavigate } from 'react-router-dom'
 import Button from '../../../components/UI/Button.jsx'
 
 const mask = id => (id ? `•••• ${String(id).slice(-4)}` : 'Not provided')
 
 export default function KycPending() {
-  const { user, logout } = useAuth()
+  const { user, loading, setUser, logout } = useAuth()
   const navigate = useNavigate()
   const resubmit = user?.kyc_status === 'resubmit_requested'
+
+  const [checking, setChecking] = useState(false)
+  const [note, setNote] = useState('')
+
+  async function check() {
+    setChecking(true)
+    setNote('')
+    try {
+      const { data } = await axios.get(`${API}/auth/me`)
+      setUser(data)
+      if (data.kyc_status === 'pending') setNote('Still under review.')
+    } catch {
+      setNote('Couldn’t check. Try again in a moment.')
+    } finally {
+      setChecking(false)
+    }
+  }
+
+  if (loading) return null
+  if (!user) return <Navigate to="/login" replace />
+  if (user.role === 'admin' || user.kyc_status === 'approved') return <Navigate to={`/${user.role}/dashboard`} replace />
+  if (user.kyc_status === 'rejected') return <Navigate to="/kyc-rejected" replace />
 
   const details = [
     ['Name', user?.name || 'Not provided'],
@@ -28,7 +52,7 @@ export default function KycPending() {
       <p className="mt-3 text-muted leading-relaxed">
         {resubmit
           ? 'Our team couldn’t approve your account with these details. Check them against your ID, then send them again.'
-          : 'You can book or host once our team approves your details. Sign in again later to see the result.'}
+          : 'You can book or host once our team approves your details. Check back here to see the result.'}
       </p>
 
       <h2 className="mt-8 mb-2 text-sm font-semibold">What you sent</h2>
@@ -42,7 +66,11 @@ export default function KycPending() {
       </dl>
 
       <div className="mt-6 flex flex-col gap-3">
-        {resubmit && <Button to="/kyc-complete" fullWidth>Update details</Button>}
+        {resubmit
+          ? <Button to="/kyc-complete" fullWidth>Update details</Button>
+          : <Button fullWidth disabled={checking} onClick={check}>{checking ? 'Checking…' : 'Check status'}</Button>}
+        <p role="status" className="text-sm text-muted text-center empty:hidden">{note}</p>
+        <Button to={`/${user.role}/notifications`} variant="secondary" fullWidth>Notifications</Button>
         <Button variant="secondary" fullWidth onClick={() => { logout(); navigate('/') }}>Sign out</Button>
       </div>
     </div>

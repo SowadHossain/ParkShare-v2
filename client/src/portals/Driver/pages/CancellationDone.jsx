@@ -1,22 +1,13 @@
-import { Link } from 'react-router-dom'
+import { useLocation } from 'react-router-dom'
+import { Outcome } from '../../../components/UI/Page.jsx'
+import Button from '../../../components/UI/Button.jsx'
 
 export default function CancellationDone() {
+  const { state } = useLocation()
   return (
-    <div className="max-w-md mx-auto px-6 py-16 text-center">
-      <div className="text-6xl mb-8">✓</div>
-      <div className="font-mono text-xs text-muted tracking-wider mb-3">BOOKING CANCELLED</div>
-      <h1 className="text-3xl font-bold tracking-tight mb-4">Booking cancelled.</h1>
-      <p className="text-muted text-sm mb-10 leading-relaxed">
-        Your booking has been cancelled successfully. If you paid, please contact support for refund assistance.
-      </p>
-      <div className="flex flex-col gap-3">
-        <Link to="/driver/bookings" className="w-full py-4 bg-ink text-paper rounded-full font-semibold text-center hover:bg-ink/90 transition-colors">
-          Back to bookings →
-        </Link>
-        <Link to="/driver/search" className="text-sm text-muted hover:text-ink transition-colors">
-          Find new parking
-        </Link>
-      </div>
-    </div>
+    <Outcome title="Booking cancelled" message={state?.refund ? `${state.refund} is on its way back to your card.` : 'The host has been told.'}>
+      <Button fullWidth to="/driver/search">Find another space</Button>
+      <Button fullWidth variant="secondary" to="/driver/bookings">View bookings</Button>
+    </Outcome>
   )
 }

@@ -1,76 +1,65 @@
 import { useEffect, useState } from 'react'
-import axios from 'axios'
-import { API } from '../../../context/AuthContext.jsx'
-import UserRow from '../components/UserRow.jsx'
+import { Link } from 'react-router-dom'
+import useApi from '../../../utils/useApi.js'
+import DeleteDialog, { DELETE_USER } from '../components/DeleteDialog.jsx'
+import KycBadge from '../components/KycBadge.jsx'
+import List, { deleteButton, Row, viewLink } from '../components/List.jsx'
+import Page from '../../../components/UI/Page.jsx'
+import Tabs from '../../../components/UI/Tabs.jsx'
 import Loader from '../../../components/UI/Loader.jsx'
+import LoadError from '../../../components/UI/LoadError.jsx'
 import EmptyState from '../../../components/UI/EmptyState.jsx'
-import ConfirmDialog from '../../../components/UI/ConfirmDialog.jsx'
+import Field from '../../../components/UI/Field.jsx'
+
+const ROLES = [{ id: '', label: 'All' }, { id: 'driver', label: 'Drivers' }, { id: 'host', label: 'Hosts' }, { id: 'admin', label: 'Admins' }]
 
 export default function ModerationUsers() {
-  const [users, setUsers] = useState([])
-  const [loading, setLoading] = useState(true)
   const [search, setSearch] = useState('')
-  const [role, setRole] = useState('all')
-  const [deleteId, setDeleteId] = useState(null)
+  const [term, setTerm] = useState('') // search text once typing pauses
+  const [role, setRole] = useState('')
+  const [target, setTarget] = useState(null)
 
   useEffect(() => {
-    const params = new URLSearchParams()
-    if (role !== 'all') params.set('role', role)
-    if (search) params.set('search', search)
-    axios.get(`${API}/users?${params}`)
-      .then(r => setUsers(r.data))
-      .finally(() => setLoading(false))
-  }, [role, search])
+    const wait = setTimeout(() => setTerm(search.trim()), 300)
+    return () => clearTimeout(wait)
+  }, [search])
 
-  async function handleDelete() {
-    await axios.delete(`${API}/users/${deleteId}`)
-    setUsers(prev => prev.filter(u => u.id !== deleteId))
-    setDeleteId(null)
-  }
-
-  const filtered = search
-    ? users.filter(u => u.name.toLowerCase().includes(search.toLowerCase()) || u.email.toLowerCase().includes(search.toLowerCase()))
-    : users
+  const { data: users, setData, loading, error, reload } = useApi(`/users?${new URLSearchParams({ role, search: term })}`)
 
   return (
-    <div className="p-8">
-      <div className="font-mono text-xs text-muted tracking-wider mb-1">ADMIN · USERS</div>
-      <h1 className="text-3xl font-bold tracking-tight mb-6">Users.</h1>
-
-      <div className="flex items-center gap-3 mb-6">
-        <input value={search} onChange={e => setSearch(e.target.value)} placeholder="Search by name or email…"
-          className="flex-1 max-w-sm px-4 py-2.5 bg-white border border-black/10 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-ink/20" />
-        <div className="flex gap-1">
-          {['all', 'driver', 'host', 'admin'].map(r => (
-            <button key={r} onClick={() => setRole(r)}
-              className={`px-3 py-1.5 rounded-full text-xs font-mono transition-colors ${
-                role === r ? 'bg-ink text-paper' : 'bg-white border border-black/10 text-muted hover:text-ink'
-              }`}>
-              {r}
-            </button>
-          ))}
-        </div>
+    <Page title="Users" width="wide">
+      <div className="mb-5 flex flex-col gap-4">
+        <div className="max-w-md"><Field label="Search by name or email" type="search" value={search} onChange={e => setSearch(e.target.value)} /></div>
+        <Tabs tabs={ROLES} active={role} onChange={setRole} />
       </div>
-
-      {loading ? <Loader size="sm" />
-        : filtered.length === 0
-        ? <EmptyState icon="👤" title="No users found" message="Try a different search or filter." />
+      {loading ? <Loader />
+        : error ? <LoadError status={error} what="users" onRetry={reload} />
+        : users.length === 0 ? <EmptyState title="No one matches" message="Try another name, email or account type." />
         : (
-          <div className="flex flex-col gap-2">
-            {filtered.map(u => <UserRow key={u.id} user={u} onDelete={setDeleteId} />)}
-          </div>
-        )
-      }
-
-      <ConfirmDialog
-        open={!!deleteId}
-        title="Delete user?"
-        message="This will permanently delete the user account. This cannot be undone."
-        confirmLabel="Delete"
-        danger
-        onConfirm={handleDelete}
-        onCancel={() => setDeleteId(null)}
-      />
-    </div>
+          <List>
+            {users.map(u => (
+              <Row key={u.id} actions={(
+                <>
+                  <Link to={`/admin/users/${u.id}`} aria-label={`View ${u.name}`} className={viewLink}>View</Link>
+                  {u.role !== 'admin' && (
+                    <button type="button" onClick={() => setTarget(u)} aria-label={`Delete ${u.name}`} className={deleteButton}>Delete</button>
+                  )}
+                </>
+              )}>
+                <div className="font-semibold break-words">{u.name}</div>
+                <div className="text-sm text-muted break-words">{u.email}</div>
+                <div className="mt-1.5 flex flex-wrap items-center gap-2 text-sm">
+                  <span className="capitalize">{u.role}</span>
+                  {u.role !== 'admin' && <KycBadge status={u.kyc_status} />}
+                </div>
+              </Row>
+            ))}
+          </List>
+        )}
+      {target && (
+        <DeleteDialog path={`/users/${target.id}`} title={`Delete ${target.name}?`} message={DELETE_USER} onClose={() => setTarget(null)}
+          onDeleted={() => { setData(list => list.filter(u => u.id !== target.id)); setTarget(null) }} />
+      )}
+    </Page>
   )
 }

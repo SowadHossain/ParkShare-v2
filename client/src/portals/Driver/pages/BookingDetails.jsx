@@ -1,119 +1,67 @@
-import { useEffect, useState } from 'react'
-import { useParams, useNavigate, Link } from 'react-router-dom'
-import axios from 'axios'
-import { API } from '../../../context/AuthContext.jsx'
-import StatusBadge from '../../../components/UI/StatusBadge.jsx'
+import { useParams } from 'react-router-dom'
+import useApi from '../../../utils/useApi.js'
+import { dateTime, taka } from '../../../utils/format.js'
 import CountdownTimer from '../components/CountdownTimer.jsx'
+import Page, { Details, Notice, Panel } from '../../../components/UI/Page.jsx'
+import Button from '../../../components/UI/Button.jsx'
+import StatusBadge from '../../../components/UI/StatusBadge.jsx'
 import Loader from '../../../components/UI/Loader.jsx'
+import LoadError from '../../../components/UI/LoadError.jsx'
 
 export default function BookingDetails() {
   const { id } = useParams()
-  const navigate = useNavigate()
-  const [booking, setBooking] = useState(null)
-  const [loading, setLoading] = useState(true)
-
-  useEffect(() => {
-    axios.get(`${API}/bookings/${id}`)
-      .then(r => setBooking(r.data))
-      .finally(() => setLoading(false))
-  }, [id])
+  const { data: booking, loading, error, reload } = useApi(`/bookings/${id}`)
 
   if (loading) return <Loader />
-  if (!booking) return <div className="p-10 text-center text-muted">Booking not found.</div>
+  if (error) return <LoadError status={error} what="this booking" onRetry={reload} />
 
-  const now = Date.now()
-  const start = new Date(booking.start_time)
-  const end = new Date(booking.end_time)
-  const isActive    = booking.status === 'active' || (booking.status === 'paid' && now >= start && now <= end)
-  const isCompleted = booking.status === 'completed' || (now > end && ['paid','active'].includes(booking.status))
-  const canCancel   = ['pending', 'approved', 'paid'].includes(booking.status) && !isActive
-  const canReview   = isCompleted && !booking.has_my_review
+  const { status } = booking
+  const paid = ['paid', 'active', 'completed'].includes(status)
+  const directions = `https://www.google.com/maps/dir/?api=1&destination=${booking.latitude},${booking.longitude}`
 
   return (
-    <div className="max-w-md mx-auto px-6 py-10">
-      <Link to="/driver/bookings" className="text-sm text-muted hover:text-ink mb-6 block">← My bookings</Link>
-      <div className="flex items-start justify-between mb-6">
-        <div>
-          <div className="font-mono text-xs text-muted tracking-wider mb-1">BOOKING #{id}</div>
-          <h1 className="text-2xl font-bold tracking-tight">{booking.spot_title}</h1>
-          <div className="text-sm text-muted mt-1">{booking.spot_address}</div>
-        </div>
-        <StatusBadge status={isCompleted ? 'completed' : booking.status} />
-      </div>
+    <Page title={booking.spot_title} intro={booking.spot_address} back={['/driver/bookings', 'Bookings']} width="narrow">
+      <div className="mb-5"><StatusBadge status={status} /></div>
 
-      {/* Approval status banners */}
-      {booking.status === 'pending' && (
-        <div className="mb-5 p-4 bg-amber-50 border border-amber-200 rounded-2xl">
-          <div className="font-semibold text-sm text-amber-800">Waiting for host approval</div>
-          <p className="text-xs text-amber-700 mt-1">The host will review your request shortly. You'll be notified when it's approved.</p>
-        </div>
+      {status === 'active' && <CountdownTimer endTime={booking.end_time} onEnd={reload} />}
+      {status === 'pending' && (
+        <Notice tone="warning" title="Waiting for the host">We’ll notify you when they answer. You haven’t been charged.</Notice>
       )}
-      {booking.status === 'approved' && (
-        <div className="mb-5 p-4 bg-lime/20 border border-lime rounded-2xl">
-          <div className="font-semibold text-sm mb-1">Host approved your request!</div>
-          <p className="text-xs text-muted mb-3">Proceed to payment to confirm your spot.</p>
-          <button onClick={() => navigate(`/driver/checkout/${id}`)}
-            className="w-full py-3 bg-ink text-paper rounded-full text-sm font-semibold hover:bg-ink/90 transition-colors">
-            Pay now · ৳{parseFloat(booking.total_price).toFixed(2)} →
-          </button>
-        </div>
+      {status === 'approved' && (
+        <Notice tone="warning" title="Approved. Pay to confirm it"
+          action={<Button fullWidth to={`/driver/checkout/${id}`}>Pay {taka(booking.total_price)}</Button>}>
+          The space is held for you until {dateTime(booking.start_time)}.
+        </Notice>
       )}
-      {booking.status === 'rejected' && (
-        <div className="mb-5 p-4 bg-red-50 border border-red-200 rounded-2xl">
-          <div className="font-semibold text-sm text-red-700">Request declined</div>
-          <p className="text-xs text-red-600 mt-1">The host was unable to accept this booking.</p>
-        </div>
+      {status === 'rejected' && (
+        <Notice tone="danger" title="This request was declined"
+          action={<Button fullWidth to="/driver/search">Find another space</Button>}>
+          You haven’t been charged.
+        </Notice>
+      )}
+      {['paid', 'active'].includes(status) && (
+        <div className="mb-5"><Button fullWidth href={directions} target="_blank" rel="noreferrer">Get directions</Button></div>
+      )}
+      {status === 'completed' && (booking.has_my_review
+        ? <Notice tone="success" title="You reviewed this booking" />
+        : <Notice title="How was the space?" action={<Button fullWidth to={`/driver/bookings/${id}/review`}>Write a review</Button>}>Your review helps other drivers.</Notice>
       )}
 
-      {isActive && <div className="mb-6"><CountdownTimer endTime={booking.end_time} /></div>}
+      <Panel>
+        <Details rows={[
+          ['From', dateTime(booking.start_time), true],
+          ['To', dateTime(booking.end_time), true],
+          ['Host', booking.host_name],
+          booking.host_phone && ['Host’s phone', <a href={`tel:${booking.host_phone}`} className="font-mono underline underline-offset-4">{booking.host_phone}</a>],
+          ['Booking number', `#${id}`, true],
+        ]} total={[paid ? 'Paid' : 'Total', taka(booking.total_price)]} />
+      </Panel>
 
-      <div className="bg-white border border-black/10 rounded-2xl p-5 mb-5 space-y-3 text-sm">
-        <div className="flex justify-between">
-          <span className="text-muted">From</span>
-          <span className="font-medium">{start.toLocaleString('en-BD', { timeZone: 'Asia/Dhaka', dateStyle: 'medium', timeStyle: 'short' })}</span>
-        </div>
-        <div className="flex justify-between">
-          <span className="text-muted">To</span>
-          <span className="font-medium">{end.toLocaleString('en-BD', { timeZone: 'Asia/Dhaka', dateStyle: 'medium', timeStyle: 'short' })}</span>
-        </div>
-        <div className="flex justify-between">
-          <span className="text-muted">Host</span>
-          <span className="font-medium">{booking.host_name}</span>
-        </div>
-        {booking.host_phone && (
-          <div className="flex justify-between">
-            <span className="text-muted">Host phone</span>
-            <a href={`tel:${booking.host_phone}`} className="font-medium text-ink hover:underline">{booking.host_phone}</a>
-          </div>
-        )}
-        <div className="flex justify-between pt-3 border-t border-black/10 font-bold">
-          <span>{['paid','active','completed'].includes(booking.status) ? 'Total paid' : 'Total'}</span>
-          <span className="font-mono">৳{parseFloat(booking.total_price).toFixed(2)}</span>
-        </div>
-      </div>
-
-      {isCompleted && booking.has_my_review && (
-        <div className="p-4 bg-paper2 border border-black/10 rounded-2xl mb-5 flex items-center gap-2 text-sm text-muted">
-          <span>★</span> Review submitted — thank you!
-        </div>
+      {['pending', 'approved', 'paid'].includes(status) && (
+        <Button fullWidth variant="secondary" to={`/driver/bookings/${id}/cancel`}>
+          {status === 'pending' ? 'Cancel request' : 'Cancel booking'}
+        </Button>
       )}
-      {canReview && (
-        <div className="p-4 bg-lime/20 border border-lime rounded-2xl mb-5">
-          <div className="font-semibold text-sm mb-1">How was your experience?</div>
-          <p className="text-xs text-muted mb-3">Help others by leaving a review.</p>
-          <button onClick={() => navigate(`/driver/bookings/${id}/review`)}
-            className="px-4 py-2 bg-ink text-paper rounded-full text-sm font-semibold hover:bg-ink/90 transition-colors">
-            Write a review →
-          </button>
-        </div>
-      )}
-
-      {canCancel && (
-        <button onClick={() => navigate(`/driver/bookings/${id}/cancel`)}
-          className="w-full py-3.5 border border-red-200 text-red-600 rounded-full text-sm font-semibold hover:bg-red-50 transition-colors">
-          Cancel booking
-        </button>
-      )}
-    </div>
+    </Page>
   )
 }

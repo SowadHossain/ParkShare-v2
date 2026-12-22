@@ -1,7 +1,8 @@
 import { useState, useEffect, useCallback, useRef } from 'react'
 import axios from 'axios'
-import { useJsApiLoader, Autocomplete } from '@react-google-maps/api'
-import { API } from '../../../context/AuthContext.jsx'
+import { Autocomplete } from '@react-google-maps/api'
+import { useGoogleMaps } from '../../../utils/maps.js'
+import { API, useAuth } from '../../../context/AuthContext.jsx'
 import SpotCard from '../components/SpotCard.jsx'
 import FilterPanel from '../components/FilterPanel.jsx'
 import MapView from '../components/MapView.jsx'
@@ -10,7 +11,6 @@ import EmptyState from '../../../components/UI/EmptyState.jsx'
 
 const DEFAULT_CENTER  = { lat: 23.7937, lng: 90.4066 }
 const DEFAULT_FILTERS = { maxPrice: 1000, vehicleSize: '', minRating: 0 }
-const LIBRARIES       = ['places']
 
 function LocationInput({ isLoaded, loadError, onPlace, className = '' }) {
   const acRef = useRef(null)
@@ -35,20 +35,18 @@ function LocationInput({ isLoaded, loadError, onPlace, className = '' }) {
 }
 
 export default function SearchSpots() {
+  const { user } = useAuth()
   const [spots, setSpots]         = useState([])
   const [loading, setLoading]     = useState(true)
   const [error, setError]         = useState(false)
-  const [filters, setFilters]     = useState(DEFAULT_FILTERS)
+  const [filters, setFilters]     = useState({ ...DEFAULT_FILTERS, vehicleSize: user?.vehicle_size || '' })
   const [center, setCenter]       = useState(DEFAULT_CENTER)
   const [selectedId, setSelectedId] = useState(null)
   const [sheetOpen, setSheetOpen] = useState(false)
   const [showFilters, setShowFilters] = useState(false)
   const [geoBlocked, setGeoBlocked] = useState(false)
 
-  const { isLoaded, loadError } = useJsApiLoader({
-    googleMapsApiKey: import.meta.env.VITE_GOOGLE_MAPS_API_KEY || '',
-    libraries: LIBRARIES,
-  })
+  const { isLoaded, loadError } = useGoogleMaps()
 
   const fetchSpots = useCallback(async () => {
     setLoading(true)

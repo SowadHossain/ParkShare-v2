@@ -46,7 +46,7 @@ export default function Register() {
         <Field label="Full name" required autoComplete="name" {...field('name')} />
         <Field label="Email" type="email" required autoComplete="email" {...field('email')} />
         <Field label="Phone (optional)" type="tel" autoComplete="tel" placeholder="+880 17…" {...field('phone')} />
-        <Field label="Password" type="password" required minLength={6} autoComplete="new-password" hint="At least 6 characters." {...field('password')} />
+        <Field label="Password" type="password" required minLength={8} autoComplete="new-password" hint="At least 8 characters." {...field('password')} />
 
         <div className="mt-3 pt-6 border-t border-ink/20">
           <h2 className="text-xl font-bold">Verify your identity</h2>

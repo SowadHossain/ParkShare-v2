@@ -1,52 +1,48 @@
-import { useEffect, useState } from 'react'
-import { useParams, useNavigate, Link } from 'react-router-dom'
+import { useState } from 'react'
+import { useNavigate, useParams } from 'react-router-dom'
 import axios from 'axios'
 import { API } from '../../../context/AuthContext.jsx'
+import useApi from '../../../utils/useApi.js'
+import { errorText } from '../../../utils/format.js'
+import Page, { Notice } from '../../../components/UI/Page.jsx'
+import Button from '../../../components/UI/Button.jsx'
 import Loader from '../../../components/UI/Loader.jsx'
+import LoadError from '../../../components/UI/LoadError.jsx'
+import { FormError } from '../../../components/UI/Field.jsx'
 
 export default function DeleteSpot() {
   const { id } = useParams()
   const navigate = useNavigate()
-  const [spot, setSpot] = useState(null)
-  const [loading, setLoading] = useState(true)
+  const { data: spot, loading, error, reload } = useApi(`/spots/${id}`)
   const [deleting, setDeleting] = useState(false)
-  const [error, setError] = useState('')
+  const [problem, setProblem] = useState('')
 
-  useEffect(() => {
-    axios.get(`${API}/spots/${id}`).then(r => setSpot(r.data)).finally(() => setLoading(false))
-  }, [id])
+  if (loading) return <Loader />
+  if (error) return <LoadError status={error} what="this space" onRetry={reload} />
+  const details = `/host/spots/${id}`
 
   async function handleDelete() {
     setDeleting(true)
+    setProblem('')
     try {
       await axios.delete(`${API}/spots/${id}`)
-      navigate('/host/spots')
+      navigate('/host/spots', { replace: true })
     } catch (err) {
-      setError(err.response?.data?.message || 'Failed to delete')
+      setProblem(errorText(err, 'Couldn’t delete this space.'))
       setDeleting(false)
     }
   }
 
-  if (loading) return <Loader />
-
   return (
-    <div className="max-w-md mx-auto p-8 text-center">
-      <div className="w-16 h-16 bg-red-100 rounded-full flex items-center justify-center mx-auto mb-8 text-2xl">⚠</div>
-      <div className="font-mono text-xs text-muted tracking-wider mb-3">DELETE LISTING</div>
-      <h1 className="text-3xl font-bold tracking-tight mb-4">Delete this spot?</h1>
-      {spot && (
-        <p className="text-muted text-sm mb-8 leading-relaxed">
-          You're about to permanently delete <strong>{spot.title}</strong>. All associated data will be removed. This cannot be undone.
-        </p>
-      )}
-      {error && <div className="mb-4 p-3 bg-red-50 text-red-700 rounded-xl text-sm">{error}</div>}
+    <Page title="Delete this space?" intro={spot.title} back={[details, 'Space']} width="narrow">
+      <Notice tone="danger" title="This can’t be undone">
+        It also removes this space’s past bookings, reviews and earnings records. To stop new bookings and keep those records, pause it instead.
+      </Notice>
+      <FormError>{problem}</FormError>
       <div className="flex flex-col gap-3">
-        <button onClick={handleDelete} disabled={deleting}
-          className="w-full py-4 bg-red-600 text-white rounded-full font-semibold hover:bg-red-700 disabled:opacity-50 transition-colors">
-          {deleting ? 'Deleting…' : 'Yes, delete permanently'}
-        </button>
-        <Link to={`/host/spots/${id}`} className="text-sm text-muted hover:text-ink transition-colors">Keep this spot</Link>
+        <Button fullWidth variant="danger" disabled={deleting} onClick={handleDelete}>{deleting ? 'Deleting…' : 'Delete space'}</Button>
+        <Button fullWidth variant="secondary" to={details}>Keep space</Button>
       </div>
-    </div>
+    </Page>
   )
 }

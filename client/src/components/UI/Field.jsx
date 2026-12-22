@@ -1,6 +1,6 @@
 import { useId, useState } from 'react'
 
-const INPUT = 'w-full min-h-[48px] px-4 bg-white border border-ink/50 rounded-control text-base placeholder:text-muted'
+const INPUT = 'w-full min-h-[48px] px-4 bg-white border border-ink/50 rounded-control text-base placeholder:text-muted disabled:bg-paper2 disabled:text-muted'
 
 export default function Field({ label, hint, className = '', type = 'text', ...props }) {
   const id = useId()
@@ -22,6 +22,31 @@ export default function Field({ label, hint, className = '', type = 'text', ...p
         )}
       </div>
       {hint && <p id={`${id}-hint`} className="mt-1.5 text-sm text-muted">{hint}</p>}
+    </div>
+  )
+}
+
+export function TextArea({ label, hint, rows = 4, ...props }) {
+  const id = useId()
+  return (
+    <div>
+      <label htmlFor={id} className="block mb-1.5 text-sm font-semibold">{label}</label>
+      <textarea id={id} rows={rows} aria-describedby={hint ? `${id}-hint` : undefined}
+        className={`${INPUT} py-3 resize-y`} {...props} />
+      {hint && <p id={`${id}-hint`} className="mt-1.5 text-sm text-muted">{hint}</p>}
+    </div>
+  )
+}
+
+// Options are [value, label] pairs.
+export function Select({ label, options, ...props }) {
+  const id = useId()
+  return (
+    <div>
+      <label htmlFor={id} className="block mb-1.5 text-sm font-semibold">{label}</label>
+      <select id={id} className={INPUT} {...props}>
+        {options.map(([value, text]) => <option key={value} value={value}>{text}</option>)}
+      </select>
     </div>
   )
 }

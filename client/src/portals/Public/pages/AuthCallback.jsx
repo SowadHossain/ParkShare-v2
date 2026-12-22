@@ -19,7 +19,9 @@ export default function AuthCallback() {
     axios.get(`${API}/auth/me`).then(res => {
       login(token, res.data)
       const { role: userRole, kyc_status, onboarded } = res.data
-      if (kyc_status === 'rejected') {
+      if (userRole === 'admin') {
+        navigate('/admin')
+      } else if (kyc_status === 'rejected') {
         navigate('/kyc-rejected')
       } else if (kyc_status !== 'approved') {
         navigate(kyc_status === undefined || !res.data.nid ? '/kyc-complete' : '/kyc-pending')

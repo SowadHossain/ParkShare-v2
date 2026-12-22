@@ -17,7 +17,7 @@ export default function Login() {
   const navigate = useNavigate()
   const [params] = useSearchParams()
   const [form, setForm] = useState({ email: '', password: '' })
-  const [error, setError] = useState(params.get('error') === 'oauth' ? 'Google sign-in didn’t finish. Try again or use your email.' : '')
+  const [error, setError] = useState(params.get('error') === 'oauth' ? 'Google sign-in didn’t finish. If you signed up with a password, use your email instead.' : '')
   const [loading, setLoading] = useState(false)
 
   function set(field, val) { setForm(f => ({ ...f, [field]: val })) }
@@ -29,13 +29,13 @@ export default function Login() {
     try {
       const res = await axios.post(`${API}/auth/login`, form)
       login(res.data.token, res.data.user)
-      const { role, kyc_status, onboarded } = res.data.user
+      const { role, kyc_status, onboarded, nid } = res.data.user
       if (role === 'admin') {
         navigate('/admin/dashboard')
       } else if (kyc_status === 'rejected') {
         navigate('/kyc-rejected')
       } else if (kyc_status !== 'approved') {
-        navigate('/kyc-pending')
+        navigate(nid ? '/kyc-pending' : '/kyc-complete')
       } else if (!onboarded) {
         navigate(`/${role}/welcome`)
       } else {
