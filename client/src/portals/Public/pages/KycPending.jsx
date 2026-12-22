@@ -1,73 +1,49 @@
 import { useAuth } from '../../../context/AuthContext.jsx'
 import { useNavigate } from 'react-router-dom'
+import Button from '../../../components/UI/Button.jsx'
+
+const mask = id => (id ? `•••• ${String(id).slice(-4)}` : 'Not provided')
 
 export default function KycPending() {
   const { user, logout } = useAuth()
   const navigate = useNavigate()
+  const resubmit = user?.kyc_status === 'resubmit_requested'
 
-  function handleSignOut() {
-    logout()
-    navigate('/')
-  }
-
-  const isPending = user?.kyc_status === 'pending'
-  const isResubmitRequested = user?.kyc_status === 'resubmit_requested'
+  const details = [
+    ['Name', user?.name || 'Not provided'],
+    ['Account', user?.role === 'host' ? 'Host' : 'Driver'],
+    ['National ID', mask(user?.nid), true],
+    ...(user?.license_plate ? [['Licence plate', user.license_plate, true]] : []),
+  ]
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-paper px-4">
-      <div className="w-full max-w-md text-center">
-        <div className="w-16 h-16 rounded-full flex items-center justify-center mx-auto mb-6" style={{ background: isResubmitRequested ? '#fee2e2' : 'rgba(200, 255, 61, 0.1)' }}>
-          <span className="text-3xl">{isResubmitRequested ? '⚠️' : '🕐'}</span>
-        </div>
-        <div className="font-mono text-xs text-muted tracking-widest mb-3">
-          {isResubmitRequested ? 'RESUBMISSION NEEDED' : 'KYC UNDER REVIEW'}
-        </div>
-        <h1 className="text-3xl font-bold tracking-tight mb-3">
-          {isResubmitRequested ? 'Please resubmit your details.' : 'Application submitted.'}
-        </h1>
-        <p className="text-sm text-muted leading-relaxed mb-8">
-          {isResubmitRequested
-            ? "We need some additional information before we can approve your account. Please update your details below and resubmit."
-            : user?.name ? `Hi ${user.name.split(' ')[0]}, your KYC application is being reviewed by our team. This usually takes a short while. You'll receive a notification once it's approved.`
-            : 'Your KYC application is being reviewed by our team. This usually takes a short while. You\'ll receive a notification once it\'s approved.'}
-        </p>
+    <div className="max-w-md mx-auto px-4 py-10 md:py-16">
+      <div className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-sm font-semibold ${resubmit ? 'bg-danger/10 text-danger' : 'bg-warning/10 text-warning'}`}>
+        <span aria-hidden="true">{resubmit ? '!' : '◷'}</span>
+        {resubmit ? 'Changes needed' : 'Under review'}
+      </div>
+      <h1 className="mt-4 text-[32px] leading-9 md:text-[40px] md:leading-[44px] font-bold tracking-tight">
+        {resubmit ? 'Update your details' : 'We’re checking your ID'}
+      </h1>
+      <p className="mt-3 text-muted leading-relaxed">
+        {resubmit
+          ? 'Our team couldn’t approve your account with these details. Check them against your ID, then send them again.'
+          : 'You can book or host once our team approves your details. Sign in again later to see the result.'}
+      </p>
 
-        <div className="p-4 bg-white border border-black/10 rounded-2xl text-left mb-8">
-          <div className="font-mono text-[11px] text-muted tracking-wider mb-3">SUBMITTED DETAILS</div>
-          <div className="space-y-2 text-sm">
-            <div className="flex justify-between">
-              <span className="text-muted">Name</span>
-              <span className="font-medium">{user?.name || '—'}</span>
-            </div>
-            <div className="flex justify-between">
-              <span className="text-muted">Role</span>
-              <span className="font-medium capitalize">{user?.role || '—'}</span>
-            </div>
-            <div className="flex justify-between">
-              <span className="text-muted">NID</span>
-              <span className="font-mono font-medium">{user?.nid || '—'}</span>
-            </div>
-            {user?.license_plate && (
-              <div className="flex justify-between">
-                <span className="text-muted">License plate</span>
-                <span className="font-mono font-medium">{user.license_plate}</span>
-              </div>
-            )}
+      <h2 className="mt-8 mb-2 text-sm font-semibold">What you sent</h2>
+      <dl className="bg-white border border-ink/20 rounded-panel px-4 text-sm">
+        {details.map(([label, value, mono]) => (
+          <div key={label} className="flex justify-between gap-4 py-3 border-t border-ink/10 first:border-t-0">
+            <dt className="text-muted">{label}</dt>
+            <dd className={`text-right ${mono ? 'font-mono' : 'font-medium'}`}>{value}</dd>
           </div>
-        </div>
+        ))}
+      </dl>
 
-        <div className="flex gap-3">
-          {isResubmitRequested && (
-            <button onClick={() => navigate('/kyc-complete')}
-              className="flex-1 py-3 bg-ink text-paper rounded-full text-sm font-semibold hover:bg-ink/90 transition-colors">
-              Update details →
-            </button>
-          )}
-          <button onClick={handleSignOut}
-            className={`${isResubmitRequested ? 'flex-1' : 'w-full'} py-3 border border-black/10 rounded-full text-sm font-semibold text-muted hover:text-ink hover:border-black/30 transition-colors`}>
-            Sign out
-          </button>
-        </div>
+      <div className="mt-6 flex flex-col gap-3">
+        {resubmit && <Button to="/kyc-complete" fullWidth>Update details</Button>}
+        <Button variant="secondary" fullWidth onClick={() => { logout(); navigate('/') }}>Sign out</Button>
       </div>
     </div>
   )

@@ -1,16 +1,16 @@
-import { Link } from 'react-router-dom'
+import Button from '../../../components/UI/Button.jsx'
+import Logo from '../../../components/UI/Logo.jsx'
 
 export default function NotFound() {
   return (
-    <div className="min-h-screen flex flex-col items-center justify-center bg-paper text-center px-6">
-      <div className="font-mono text-8xl font-bold text-paper2 mb-6">404</div>
-      <h1 className="text-3xl font-bold mb-3">Page not found</h1>
-      <p className="text-muted text-sm mb-8 max-w-xs leading-relaxed">
-        Looks like this spot is taken — or maybe it never existed. Let's get you back on track.
-      </p>
-      <Link to="/" className="px-6 py-3.5 bg-ink text-paper rounded-full font-semibold text-sm hover:bg-ink/90 transition-colors">
-        Back to home →
-      </Link>
-    </div>
+    <main className="min-h-screen bg-paper px-4 md:px-14 py-6 flex flex-col">
+      <Logo />
+      <div className="my-auto max-w-md">
+        <p className="font-mono text-muted">404</p>
+        <h1 className="mt-2 text-[32px] leading-9 md:text-[40px] md:leading-[44px] font-bold tracking-tight">This page doesn’t exist</h1>
+        <p className="mt-3 text-muted leading-relaxed">The link may be old or mistyped.</p>
+        <Button to="/" className="mt-8">Go to the home page</Button>
+      </div>
+    </main>
   )
 }
