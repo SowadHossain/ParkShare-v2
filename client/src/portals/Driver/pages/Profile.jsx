@@ -107,7 +107,7 @@ export default function DriverProfile() {
                   <StarRating value={r.rating} size="sm" />
                 </div>
                 {r.comment && <p className="text-xs text-muted leading-relaxed">{r.comment}</p>}
-                <div className="text-xs text-muted/60 mt-1">{new Date(r.created_at).toLocaleDateString()}</div>
+                <div className="text-xs text-muted mt-1">{new Date(r.created_at).toLocaleDateString()}</div>
               </div>
             ))}
           </div>

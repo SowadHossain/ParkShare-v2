@@ -1,19 +1,42 @@
-import { useEffect } from 'react'
+import { useId, useLayoutEffect, useRef } from 'react'
+
+// Native <dialog>: the browser traps focus, handles Escape and returns focus on close.
+export function Dialog({ onClose, className = '', children, ...props }) {
+  const ref = useRef(null)
+
+  useLayoutEffect(() => {
+    const dialog = ref.current
+    dialog.showModal()
+    document.body.style.overflow = 'hidden'
+    return () => {
+      dialog.close()
+      document.body.style.overflow = ''
+    }
+  }, [])
+
+  return (
+    <dialog
+      ref={ref}
+      onCancel={e => { e.preventDefault(); onClose() }}
+      onClick={e => { if (e.target === e.currentTarget) onClose() }}
+      className={`p-0 bg-paper text-ink ${className}`}
+      {...props}
+    >
+      {children}
+    </dialog>
+  )
+}
 
 export default function Modal({ open, onClose, title, children }) {
-  useEffect(() => {
-    document.body.style.overflow = open ? 'hidden' : ''
-    return () => { document.body.style.overflow = '' }
-  }, [open])
-
+  const titleId = useId()
   if (!open) return null
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-      <div className="absolute inset-0 bg-ink/50 backdrop-blur-sm" onClick={onClose} />
-      <div className="relative bg-paper rounded-2xl p-6 w-full max-w-md shadow-2xl">
-        {title && <h2 className="text-xl font-bold mb-4">{title}</h2>}
+    <Dialog onClose={onClose} aria-labelledby={title ? titleId : undefined}
+      className="rounded-panel w-[calc(100%-32px)] max-w-md shadow-2xl">
+      <div className="p-6">
+        {title && <h2 id={titleId} className="text-xl font-bold mb-4">{title}</h2>}
         {children}
       </div>
-    </div>
+    </Dialog>
   )
 }

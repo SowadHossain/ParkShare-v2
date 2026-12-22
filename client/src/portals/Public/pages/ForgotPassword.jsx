@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
+import Logo from '../../../components/UI/Logo.jsx'
 
 export default function ForgotPassword() {
   const [email, setEmail] = useState('')
@@ -14,14 +15,7 @@ export default function ForgotPassword() {
   return (
     <div className="min-h-screen flex items-center justify-center bg-paper px-4">
       <div className="w-full max-w-sm">
-        <Link to="/" className="flex items-center gap-2 mb-10">
-          <div className="w-8 h-8 bg-lime rounded-[10px] flex items-center justify-center">
-            <svg width="18" height="18" viewBox="0 0 18 18" fill="none">
-              <path d="M4 14V4h5.5a3 3 0 010 6H7" stroke="#0E0E0C" strokeWidth="2.4" strokeLinecap="round" />
-            </svg>
-          </div>
-          <span className="text-lg font-bold">ParkShare</span>
-        </Link>
+        <Link to="/" className="inline-flex mb-10"><Logo /></Link>
 
         {sent ? (
           <div>

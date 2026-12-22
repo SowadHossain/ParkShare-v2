@@ -5,15 +5,13 @@
 @layer base {
   * { box-sizing: border-box; }
   body {
-    font-family: 'DM Sans', sans-serif;
+    @apply font-sans;
     background-color: #F6F4EE;
     color: #0E0E0C;
     -webkit-font-smoothing: antialiased;
     overscroll-behavior: none;
   }
-  .font-mono, code, pre {
-    font-family: 'JetBrains Mono', monospace;
-  }
+  code, pre { @apply font-mono; }
 }
 
 @layer utilities {
@@ -46,7 +44,7 @@
   to   { opacity: 1; transform: translateY(0)   scale(1);    }
 }
 .page-transition {
-  animation: pageIn 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+  animation: pageIn 0.16s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 /* Typewriter cursor */
@@ -66,7 +64,7 @@
   bottom: calc(24px + env(safe-area-inset-bottom, 0px));
   background: #0E0E0C;
   border-radius: 28px;
-  padding: 10px 14px;
+  padding: 8px 12px;
   display: flex;
   justify-content: space-around;
   align-items: center;
@@ -74,6 +72,9 @@
   z-index: 50;
 }
 .pill-nav-item {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
   padding: 8px 14px;
   border-radius: 99px;
   font-size: 13px;
@@ -110,4 +111,28 @@
 .card-lift:hover {
   box-shadow: 0 8px 28px rgba(0,0,0,0.10), 0 2px 8px rgba(0,0,0,0.06);
   transform: translateY(-1px);
+}
+
+/* Two-tone focus ring: ink reads on light surfaces, paper on dark ones.
+   !important so the pages' focus:outline-none cannot hide it. */
+:focus-visible {
+  outline: 3px solid #0E0E0C !important;
+  outline-offset: 2px !important;
+  box-shadow: 0 0 0 2px #F6F4EE !important;
+}
+
+dialog::backdrop { background: rgba(14, 14, 12, 0.55); }
+
+@media (max-width: 359px) {
+  .pill-nav { left: 8px; right: 8px; padding: 8px 4px; }
+  .pill-nav-item { padding: 8px 10px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }

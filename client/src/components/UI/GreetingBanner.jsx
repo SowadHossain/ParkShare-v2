@@ -11,7 +11,8 @@ export default function GreetingBanner({ name, onDone }) {
   }, [onDone])
 
   useEffect(() => {
-    let i = 0
+    // Reduced motion: show the whole line at once
+    let i = matchMedia('(prefers-reduced-motion: reduce)').matches ? full.length - 1 : 0
     const tick = setInterval(() => {
       i++
       setDisplayed(full.slice(0, i))

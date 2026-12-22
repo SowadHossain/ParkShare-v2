@@ -11,12 +11,12 @@ export default function ReviewRow({ review, onDelete }) {
             <StarRating value={review.rating} size="sm" />
             <span className="font-mono text-xs text-muted">{review.rating}/5</span>
           </div>
-          <p className="text-sm text-muted">{review.comment || <em className="text-muted/60">No comment</em>}</p>
+          <p className="text-sm text-muted">{review.comment || <em className="text-muted">No comment</em>}</p>
           <div className="text-xs text-muted mt-2">
             By <strong>{review.reviewer_name}</strong> → <strong>{review.reviewee_name}</strong>
             {review.spot_title && <> · {review.spot_title}</>}
           </div>
-          <div className="text-xs text-muted/60 mt-0.5">{new Date(review.created_at).toLocaleString()}</div>
+          <div className="text-xs text-muted mt-0.5">{new Date(review.created_at).toLocaleString()}</div>
         </div>
         <button onClick={() => onDelete(review.id)}
           className="text-xs text-muted hover:text-red-500 px-2 py-1 rounded-lg hover:bg-red-50 transition-colors flex-shrink-0">
