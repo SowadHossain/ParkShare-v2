@@ -110,7 +110,7 @@ async function seed() {
         .maybeSingle()
 
       if (existing) {
-        await supabase.from('users').update({ password_hash: passwordHash }).eq('email', user.email)
+        await supabase.from('users').update({ password_hash: passwordHash, kyc_status: 'approved' }).eq('email', user.email)
         userMap[user.email] = existing.id
         console.log(`  ✅ ${user.role.toUpperCase()}: ${user.email} (updated)`)
       } else {
@@ -124,6 +124,7 @@ async function seed() {
             bio:           user.bio   || null,
             role:          user.role,
             onboarded:     user.onboarded,
+            kyc_status:    'approved',
           })
           .select('id, email, role')
           .single()
@@ -132,9 +133,6 @@ async function seed() {
         console.log(`  ✅ ${user.role.toUpperCase()}: ${user.email}`)
       }
     }
-
-    // Ensure all users are onboarded
-    await supabase.from('users').update({ onboarded: true }).eq('onboarded', false)
 
     // Skip spots/bookings/reviews if demo data already exists
     const hostId = userMap['host@demo.com']

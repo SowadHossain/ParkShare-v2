@@ -29,7 +29,7 @@ const User = {
       nid: nid || null,
       license_plate: license_plate || null,
       kyc_status: kyc_status || 'pending',
-      onboarded: true,
+      onboarded: false,
     }).select().single()
     if (error) throw error
     return data
@@ -52,11 +52,12 @@ const User = {
     if (error) throw error
   },
 
-  async getAll({ role, search, limit = 50, offset = 0 } = {}) {
+  async getAll({ role, search, limit = 200, offset = 0 } = {}) {
     let query = supabase
       .from('users')
-      .select('id, name, email, phone, role, onboarded, created_at')
+      .select('id, name, email, phone, role, onboarded, kyc_status, created_at')
     if (role) query = query.eq('role', role)
+    search = search?.replace(/[,()%"\\]/g, ' ').trim() // these characters are filter syntax
     if (search) query = query.or(`name.ilike.%${search}%,email.ilike.%${search}%`)
     query = query.order('created_at', { ascending: false }).range(offset, offset + limit - 1)
     const { data, error } = await query

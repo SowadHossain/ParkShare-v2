@@ -19,10 +19,11 @@ const Booking = {
     return data
   },
 
-  async updateStatus(id, status, stripePaymentId = null) {
-    const updateObj = { status }
+  // Moves a booking on only if it is still in one of the expected states. Null means it had already changed.
+  async transition(id, from, to, stripePaymentId = null) {
+    const updateObj = { status: to }
     if (stripePaymentId) updateObj.stripe_payment_id = stripePaymentId
-    const { data, error } = await supabase.from('bookings').update(updateObj).eq('id', id).select().single()
+    const { data, error } = await supabase.from('bookings').update(updateObj).eq('id', id).in('status', from).select().maybeSingle()
     if (error) throw error
     return data
   },
