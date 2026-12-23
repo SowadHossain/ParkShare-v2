@@ -6,7 +6,6 @@
 
 **ParkShare** is a parking marketplace for Dhaka. Drivers book an unused driveway near where they're going; homeowners earn from space that would sit empty.
 
-[![Live](https://img.shields.io/badge/LIVE-parkshare.sowadh.me-C8FF3D?style=for-the-badge&labelColor=0E0E0C)](https://parkshare.sowadh.me)
 ![React](https://img.shields.io/badge/React-18-C8FF3D?style=for-the-badge&labelColor=0E0E0C)
 ![Express](https://img.shields.io/badge/Node-Express-C8FF3D?style=for-the-badge&labelColor=0E0E0C)
 ![Supabase](https://img.shields.io/badge/Supabase-Postgres-C8FF3D?style=for-the-badge&labelColor=0E0E0C)
