@@ -1,4 +1,5 @@
 import { useId } from 'react'
+import { SIZES } from '../../../utils/format.js'
 
 function Choice({ active, onClick, className = '', children }) {
   return (
@@ -11,7 +12,7 @@ function Choice({ active, onClick, className = '', children }) {
   )
 }
 
-const SIZES = [['', 'Any'], ['sedan', 'Sedan'], ['suv', 'SUV'], ['van', 'Van'], ['truck', 'Truck']]
+const OPTIONS = [['', 'Any'], ...SIZES]
 
 export default function FilterPanel({ filters, onChange }) {
   const id = useId() // mounted twice: phone and desktop layouts
@@ -31,9 +32,9 @@ export default function FilterPanel({ filters, onChange }) {
       </div>
 
       <div role="group" aria-labelledby={`${id}-size`}>
-        <div id={`${id}-size`} className="text-sm font-semibold mb-2">Vehicle size</div>
+        <div id={`${id}-size`} className="text-sm font-semibold mb-2">Fits my vehicle</div>
         <div className="flex flex-wrap gap-2">
-          {SIZES.map(([value, label]) => (
+          {OPTIONS.map(([value, label]) => (
             <Choice key={label} active={filters.vehicleSize === value} onClick={() => set('vehicleSize', value)}>{label}</Choice>
           ))}
         </div>

@@ -1,5 +1,5 @@
-import { useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useEffect, useState } from 'react'
+import { Navigate, useNavigate } from 'react-router-dom'
 import axios from 'axios'
 import { useAuth, API } from '../../../context/AuthContext.jsx'
 import Button from '../../../components/UI/Button.jsx'
@@ -7,7 +7,7 @@ import Field, { FormError } from '../../../components/UI/Field.jsx'
 import { RoleToggle } from '../components/AuthParts.jsx'
 
 export default function KycComplete() {
-  const { user, login } = useAuth()
+  const { user, loading: checkingUser, login } = useAuth()
   const navigate = useNavigate()
 
   // Resubmitting starts from what was sent before, so only the mistake needs fixing.
@@ -18,6 +18,11 @@ export default function KycComplete() {
   })
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(false)
+
+  // After a reload the account arrives late, so fill the form once it does.
+  useEffect(() => {
+    if (user) setForm({ role: user.role === 'host' ? 'host' : 'driver', nid: user.nid || '', license_plate: user.license_plate || '' })
+  }, [user?.id])
 
   function set(field, val) { setForm(f => ({ ...f, [field]: val })) }
 
@@ -39,6 +44,10 @@ export default function KycComplete() {
       setLoading(false)
     }
   }
+
+  if (checkingUser) return null
+  if (!user) return <Navigate to="/login" replace />
+  if (user.role === 'admin' || user.kyc_status === 'approved') return <Navigate to={`/${user.role}/dashboard`} replace />
 
   return (
     <div className="max-w-md mx-auto px-4 py-10 md:py-16">

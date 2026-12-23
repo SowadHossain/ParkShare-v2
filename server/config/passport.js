@@ -21,15 +21,11 @@ passport.use(
           .eq('google_id', googleId)
           .maybeSingle()
 
-        if (existing) {
-          const { data: updated } = await supabase
-            .from('users')
-            .update({ name })
-            .eq('google_id', googleId)
-            .select()
-            .single()
-          return done(null, updated)
-        }
+        if (existing) return done(null, existing)
+
+        // Emails aren't verified at sign-up, so a matching password account is never linked automatically.
+        const { data: taken } = await supabase.from('users').select('id').eq('email', email).maybeSingle()
+        if (taken) return done(null, false)
 
         const { data: created, error } = await supabase
           .from('users')

@@ -14,9 +14,16 @@ import KycComplete from './portals/Public/pages/KycComplete.jsx'
 import KycPending from './portals/Public/pages/KycPending.jsx'
 import KycRejected from './portals/Public/pages/KycRejected.jsx'
 
+// Account pages shared by drivers and hosts
+import Welcome from './portals/Account/Welcome.jsx'
+import WriteReview from './portals/Account/WriteReview.jsx'
+import Notifications from './portals/Account/Notifications.jsx'
+import Profile from './portals/Account/Profile.jsx'
+import EditProfile from './portals/Account/EditProfile.jsx'
+import Settings from './portals/Account/Settings.jsx'
+
 // Driver
 import DriverLayout from './portals/Driver/DriverLayout.jsx'
-import DriverWelcome from './portals/Driver/pages/Welcome.jsx'
 import DriverDashboard from './portals/Driver/pages/Dashboard.jsx'
 import SearchSpots from './portals/Driver/pages/SearchSpots.jsx'
 import DriverSpotDetails from './portals/Driver/pages/SpotDetails.jsx'
@@ -29,16 +36,10 @@ import BookingHistory from './portals/Driver/pages/BookingHistory.jsx'
 import BookingDetails from './portals/Driver/pages/BookingDetails.jsx'
 import CancelBooking from './portals/Driver/pages/CancelBooking.jsx'
 import CancellationDone from './portals/Driver/pages/CancellationDone.jsx'
-import WriteReview from './portals/Driver/pages/WriteReview.jsx'
 import ReviewDone from './portals/Driver/pages/ReviewDone.jsx'
-import DriverNotifications from './portals/Driver/pages/Notifications.jsx'
-import DriverProfile from './portals/Driver/pages/Profile.jsx'
-import DriverEditProfile from './portals/Driver/pages/EditProfile.jsx'
-import DriverSettings from './portals/Driver/pages/Settings.jsx'
 
 // Host
 import HostLayout from './portals/Host/HostLayout.jsx'
-import HostWelcome from './portals/Host/pages/Welcome.jsx'
 import HostDashboard from './portals/Host/pages/Dashboard.jsx'
 import MySpots from './portals/Host/pages/MySpots.jsx'
 import AddSpotLocation from './portals/Host/pages/AddSpotLocation.jsx'
@@ -51,13 +52,8 @@ import HostSpotDetails from './portals/Host/pages/SpotDetails.jsx'
 import DeleteSpot from './portals/Host/pages/DeleteSpot.jsx'
 import HostBookings from './portals/Host/pages/HostBookings.jsx'
 import HostBookingDetails from './portals/Host/pages/BookingDetails.jsx'
-import HostWriteReview from './portals/Host/pages/WriteReview.jsx'
 import Earnings from './portals/Host/pages/Earnings.jsx'
 import TransactionDetails from './portals/Host/pages/TransactionDetails.jsx'
-import HostNotifications from './portals/Host/pages/Notifications.jsx'
-import HostProfile from './portals/Host/pages/Profile.jsx'
-import HostEditProfile from './portals/Host/pages/EditProfile.jsx'
-import HostSettings from './portals/Host/pages/Settings.jsx'
 
 // Admin
 import AdminLayout from './portals/Admin/AdminLayout.jsx'
@@ -93,7 +89,7 @@ const router = createBrowserRouter([
     path: '/driver',
     element: <DriverLayout />,
     children: [
-      { path: 'welcome', element: <DriverWelcome /> },
+      { path: 'welcome', element: <Welcome /> },
       { path: 'dashboard', element: <DriverDashboard /> },
       { path: 'search', element: <SearchSpots /> },
       { path: 'spots/:id', element: <DriverSpotDetails /> },
@@ -108,10 +104,10 @@ const router = createBrowserRouter([
       { path: 'bookings/:id/cancel/done', element: <CancellationDone /> },
       { path: 'bookings/:id/review', element: <WriteReview /> },
       { path: 'bookings/:id/review/done', element: <ReviewDone /> },
-      { path: 'notifications', element: <DriverNotifications /> },
-      { path: 'profile', element: <DriverProfile /> },
-      { path: 'profile/edit', element: <DriverEditProfile /> },
-      { path: 'settings', element: <DriverSettings /> },
+      { path: 'notifications', element: <Notifications /> },
+      { path: 'profile', element: <Profile /> },
+      { path: 'profile/edit', element: <EditProfile /> },
+      { path: 'settings', element: <Settings /> },
     ],
   },
 
@@ -120,7 +116,7 @@ const router = createBrowserRouter([
     path: '/host',
     element: <HostLayout />,
     children: [
-      { path: 'welcome', element: <HostWelcome /> },
+      { path: 'welcome', element: <Welcome /> },
       { path: 'dashboard', element: <HostDashboard /> },
       { path: 'spots', element: <MySpots /> },
       { path: 'spots/new/location', element: <AddSpotLocation /> },
@@ -133,13 +129,13 @@ const router = createBrowserRouter([
       { path: 'spots/:id/delete', element: <DeleteSpot /> },
       { path: 'bookings', element: <HostBookings /> },
       { path: 'bookings/:id', element: <HostBookingDetails /> },
-      { path: 'bookings/:id/review', element: <HostWriteReview /> },
+      { path: 'bookings/:id/review', element: <WriteReview /> },
       { path: 'earnings', element: <Earnings /> },
       { path: 'earnings/:txId', element: <TransactionDetails /> },
-      { path: 'notifications', element: <HostNotifications /> },
-      { path: 'profile', element: <HostProfile /> },
-      { path: 'profile/edit', element: <HostEditProfile /> },
-      { path: 'settings', element: <HostSettings /> },
+      { path: 'notifications', element: <Notifications /> },
+      { path: 'profile', element: <Profile /> },
+      { path: 'profile/edit', element: <EditProfile /> },
+      { path: 'settings', element: <Settings /> },
     ],
   },
 

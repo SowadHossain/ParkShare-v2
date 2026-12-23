@@ -55,7 +55,7 @@ Leave a review       →    Manage availability   →   Review moderation
 <td width="33%" valign="top">
 
 ### 🚗 Driver
-- Map-based spot search with price, size & availability filters
+- Map-based search sorted by distance, with price, size & rating filters
 - Hourly booking with 15-min precision
 - Stripe checkout + instant confirmation
 - Booking history, cancellations & refunds
@@ -213,8 +213,10 @@ ParkShare-App/
 │       │   ├── Public/            # Home, Login, Register, KYC pages
 │       │   ├── Driver/            # Dashboard, search, bookings, payments
 │       │   ├── Host/              # Dashboard, spots, earnings
-│       │   └── Admin/             # Moderation, KYC requests, stats
+│       │   ├── Admin/             # Moderation, KYC requests, stats
+│       │   └── Account/           # Profile, settings, notifications, reviews (driver + host)
 │       ├── components/UI/         # Shared components (Button, Modal, Badge…)
+│       ├── utils/                 # Data loading, formatting, map loader
 │       └── context/AuthContext    # JWT auth + axios defaults
 │
 ├── server/
@@ -226,7 +228,7 @@ ParkShare-App/
 │   │   └── roleMiddleware.js      # Role-based access control
 │   ├── models/                    # Query helpers (User, Spot, Booking…)
 │   ├── seed.js                    # Demo data seeder
-│   └── index.js                   # All API routes (~900 lines)
+│   └── index.js                   # All API routes (~1,200 lines)
 │
 └── docker-compose.yml
 ```
@@ -248,6 +250,7 @@ GET   /api/spots/:id/booked-slots     Availability check
 POST  /api/bookings                   Create booking (driver)
 POST  /api/bookings/:id/approve       Approve booking (host)
 POST  /api/bookings/:id/reject        Reject booking (host)
+PATCH /api/bookings/:id/cancel        Cancel and refund (driver, host or admin)
 
 POST  /api/payments/create-intent     Create Stripe PaymentIntent
 POST  /api/payments/confirm           Confirm payment + notify parties
@@ -267,7 +270,7 @@ GET   /api/admin/stats                Platform analytics
 | `ink` | `#0E0E0C` | Primary text, dark backgrounds |
 | `paper` | `#F6F4EE` | Page backgrounds, cards |
 | `lime` | `#C8FF3D` | CTAs, highlights, active states |
-| `muted` | `#8A8275` | Secondary text, labels |
+| `muted` | `#605D54` | Secondary text, labels |
 | Font (body) | DM Sans | All UI text |
 | Font (mono) | JetBrains Mono | Prices, codes, stat labels |
 

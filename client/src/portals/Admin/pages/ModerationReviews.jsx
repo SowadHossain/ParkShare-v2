@@ -1,52 +1,42 @@
-import { useEffect, useState } from 'react'
-import axios from 'axios'
-import { API } from '../../../context/AuthContext.jsx'
-import ReviewRow from '../components/ReviewRow.jsx'
+import { useState } from 'react'
+import useApi from '../../../utils/useApi.js'
+import { date } from '../../../utils/format.js'
+import DeleteDialog from '../components/DeleteDialog.jsx'
+import List, { deleteButton, Row } from '../components/List.jsx'
+import Page from '../../../components/UI/Page.jsx'
 import Loader from '../../../components/UI/Loader.jsx'
+import LoadError from '../../../components/UI/LoadError.jsx'
 import EmptyState from '../../../components/UI/EmptyState.jsx'
-import ConfirmDialog from '../../../components/UI/ConfirmDialog.jsx'
+import StarRating from '../../../components/UI/StarRating.jsx'
 
 export default function ModerationReviews() {
-  const [reviews, setReviews] = useState([])
-  const [loading, setLoading] = useState(true)
-  const [deleteId, setDeleteId] = useState(null)
-
-  useEffect(() => {
-    axios.get(`${API}/reviews`)
-      .then(r => setReviews(r.data))
-      .finally(() => setLoading(false))
-  }, [])
-
-  async function handleDelete() {
-    await axios.delete(`${API}/reviews/${deleteId}`)
-    setReviews(prev => prev.filter(r => r.id !== deleteId))
-    setDeleteId(null)
-  }
+  const { data: reviews, setData, loading, error, reload } = useApi('/reviews')
+  const [target, setTarget] = useState(null)
 
   return (
-    <div className="p-8">
-      <div className="font-mono text-xs text-muted tracking-wider mb-1">ADMIN · REVIEWS</div>
-      <h1 className="text-3xl font-bold tracking-tight mb-6">Reviews.</h1>
-
-      {loading ? <Loader size="sm" />
-        : reviews.length === 0
-        ? <EmptyState icon="★" title="No reviews yet" message="Reviews will appear here once users start submitting them." />
+    <Page title="Reviews" width="wide">
+      {loading ? <Loader />
+        : error ? <LoadError status={error} what="reviews" onRetry={reload} />
+        : reviews.length === 0 ? <EmptyState icon="★" title="No reviews yet" message="Reviews appear here after completed bookings." />
         : (
-          <div className="flex flex-col gap-2">
-            {reviews.map(r => <ReviewRow key={r.id} review={r} onDelete={setDeleteId} />)}
-          </div>
-        )
-      }
-
-      <ConfirmDialog
-        open={!!deleteId}
-        title="Delete review?"
-        message="This will permanently remove the review. This cannot be undone."
-        confirmLabel="Delete"
-        danger
-        onConfirm={handleDelete}
-        onCancel={() => setDeleteId(null)}
-      />
-    </div>
+          <List>
+            {reviews.map(r => (
+              <Row key={r.id} actions={(
+                <button type="button" onClick={() => setTarget(r)} aria-label={`Delete review by ${r.reviewer_name}`} className={deleteButton}>Delete</button>
+              )}>
+                <StarRating value={r.rating} size="sm" />
+                <p className={`mt-1 leading-relaxed break-words ${r.comment ? '' : 'text-muted'}`}>{r.comment || 'No comment'}</p>
+                <p className="mt-1 text-sm text-muted">
+                  {r.reviewer_name} about {r.reviewee_name}, {r.spot_title}, {date(r.created_at)}
+                </p>
+              </Row>
+            ))}
+          </List>
+        )}
+      {target && (
+        <DeleteDialog path={`/reviews/${target.id}`} title="Delete this review?" message={`${target.reviewer_name}’s review of ${target.reviewee_name} will no longer count towards their rating.`}
+          onClose={() => setTarget(null)} onDeleted={() => { setData(list => list.filter(r => r.id !== target.id)); setTarget(null) }} />
+      )}
+    </Page>
   )
 }

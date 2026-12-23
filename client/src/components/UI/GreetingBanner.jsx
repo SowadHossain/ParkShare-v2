@@ -1,6 +1,18 @@
 import { useState, useEffect, useCallback } from 'react'
 
-export default function GreetingBanner({ name, onDone }) {
+// Shown once per sign-in. Tapping anywhere skips it.
+export default function GreetingBanner({ user }) {
+  const key = `greeted_${user.id}`
+  const [open, setOpen] = useState(() => !sessionStorage.getItem(key))
+  const onDone = useCallback(() => {
+    sessionStorage.setItem(key, '1')
+    setOpen(false)
+  }, [key])
+
+  return open ? <Greeting name={user.name?.split(' ')[0]} onDone={onDone} /> : null
+}
+
+function Greeting({ name, onDone }) {
   const full = `Salam, ${name}.`
   const [displayed, setDisplayed] = useState('')
   const [fadingOut, setFadingOut] = useState(false)
@@ -25,7 +37,7 @@ export default function GreetingBanner({ name, onDone }) {
   }, [full, finish])
 
   return (
-    <div
+    <div onClick={onDone}
       className={`fixed inset-0 z-50 flex flex-col items-center justify-center bg-ink transition-opacity duration-500 ${fadingOut ? 'opacity-0 pointer-events-none' : 'opacity-100'}`}
     >
       <div className="text-paper text-4xl md:text-6xl font-bold tracking-tight px-6 text-center">

@@ -7,7 +7,7 @@ import MobileHeader from '../../components/UI/MobileMenu.jsx'
 const NAV = [
   { to: '/driver/dashboard',     label: 'Home', end: true },
   { to: '/driver/search',        label: 'Search' },
-  { to: '/driver/bookings',      label: 'Trips' },
+  { to: '/driver/bookings',      label: 'Bookings' },
   { to: '/driver/notifications', label: 'Alerts' },
 ]
 
@@ -51,11 +51,16 @@ function DesktopNav({ user }) {
 
 export default function DriverLayout() {
   const { user, loading } = useAuth()
-  const { key } = useLocation()
+  const { key, pathname } = useLocation()
 
   if (loading) return <Loader />
   if (!user) return <Navigate to="/login" replace />
   if (user.role !== 'driver') return <Navigate to={`/${user.role}/dashboard`} replace />
+  // Without an approved ID only notifications open: that's where the reason for a rejection is.
+  if (user.kyc_status !== 'approved' && pathname !== '/driver/notifications') {
+    return <Navigate to={user.kyc_status === 'rejected' ? '/kyc-rejected' : user.nid ? '/kyc-pending' : '/kyc-complete'} replace />
+  }
+  if (!user.onboarded && pathname === '/driver/dashboard') return <Navigate to="/driver/welcome" replace />
 
   return (
     <div className="min-h-screen flex flex-col bg-paper">

@@ -1,79 +1,57 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
+import { useDraft } from '../listingDraft.js'
 import LocationPicker from '../components/LocationPicker.jsx'
-import Stepper from '../../../components/UI/Stepper.jsx'
-
-const STEPS = ['Location', 'Details', 'Pricing', 'Review']
+import WizardStep from '../components/WizardStep.jsx'
+import Button from '../../../components/UI/Button.jsx'
+import Field, { FormError } from '../../../components/UI/Field.jsx'
 
 export default function AddSpotLocation() {
   const navigate = useNavigate()
-  const [loc, setLoc] = useState({ lat: null, lng: null, address: '' })
+  const { draft, update } = useDraft()
+  const [problem, setProblem] = useState('')
+  const [locating, setLocating] = useState(false)
+  const pinned = draft.lat && draft.lng
 
-  function handleContinue() {
-    if (!loc.lat || !loc.lng) return
-    sessionStorage.setItem('addSpot', JSON.stringify({ ...loc }))
+  function setPin(pin) { update(pin); setProblem('') }
+
+  function locate() {
+    if (!navigator.geolocation) { setProblem('This browser can’t share your location. Tap the map instead.'); return }
+    setLocating(true)
+    navigator.geolocation.getCurrentPosition(
+      ({ coords }) => { setPin({ lat: coords.latitude, lng: coords.longitude }); setLocating(false) },
+      () => { setProblem('Your location is blocked. Allow it in the browser, or tap the map.'); setLocating(false) },
+      { enableHighAccuracy: true, timeout: 15000 }
+    )
+  }
+
+  function handleSubmit(e) {
+    e.preventDefault()
+    if (!pinned) { setProblem('Place a pin first.'); return }
     navigate('/host/spots/new/details')
   }
 
   return (
-    <div className="flex flex-col h-screen overflow-hidden">
-      {/* Header */}
-      <div className="flex items-center justify-between px-4 md:px-8 py-4 border-b border-black/10 bg-paper flex-shrink-0">
-        <Stepper steps={STEPS} current={0} />
-        <button onClick={() => navigate('/host/spots')} className="font-mono text-xs text-muted hover:text-ink tracking-wider">EXIT</button>
-      </div>
-
-      {/* Mobile: map on top, form below  |  Desktop: form left, map right */}
-      <div className="flex flex-col md:flex-row flex-1 overflow-hidden">
-
-        {/* Map — full width on mobile (top half), fills remaining on desktop */}
-        <div className="relative h-[48vh] flex-shrink-0 md:h-auto md:flex-1 md:order-2">
-          <LocationPicker lat={loc.lat} lng={loc.lng} onChange={({ lat, lng }) => setLoc(l => ({ ...l, lat, lng }))} />
-          {!loc.lat && (
-            <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
-              <div className="bg-ink/90 text-paper px-4 py-2 rounded-xl font-mono text-xs tracking-wider">TAP MAP TO DROP PIN</div>
-            </div>
-          )}
-        </div>
-
-        {/* Form panel — scrollable bottom sheet on mobile, fixed sidebar on desktop */}
-        <div className="md:order-1 md:w-80 md:flex-shrink-0 flex-1 overflow-y-auto flex flex-col p-5 md:p-8 border-t md:border-t-0 md:border-r border-black/10 bg-paper">
-          <div className="font-mono text-xs text-muted tracking-wider mb-2">STEP 1</div>
-          <h1 className="text-2xl md:text-3xl font-bold tracking-tight mb-2">Where is your driveway?</h1>
-          <p className="text-muted text-sm leading-relaxed mb-5">
-            Tap the map to drop a pin. Drivers see this exact spot after booking.
-          </p>
-
-          <div>
-            <label className="font-mono text-[11px] text-muted tracking-wider">ADDRESS</label>
-            <input type="text" value={loc.address} onChange={e => setLoc(l => ({ ...l, address: e.target.value }))}
-              placeholder="Road 113, Gulshan 2, Dhaka"
-              className="mt-1.5 w-full px-4 py-3.5 bg-white border border-black/10 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-ink/20" />
+    <WizardStep step={0} title="Where is your space?" intro="Tap the map where drivers should park, not at your front door.">
+      <form onSubmit={handleSubmit} className="flex flex-col gap-5">
+        <div>
+          <div className="h-[42vh] min-h-[260px] rounded-panel overflow-hidden border border-ink/20">
+            <LocationPicker lat={draft.lat} lng={draft.lng} onChange={setPin} />
           </div>
-
-          {loc.lat && loc.lng && (
-            <div className="mt-3 p-3 bg-paper2 rounded-xl text-xs font-mono">
-              <div className="text-muted mb-1">PIN DROPPED ✓</div>
-              <div>{loc.lat.toFixed(5)}° N, {loc.lng.toFixed(5)}° E</div>
-            </div>
-          )}
-
-          <div className="mt-3 p-3 bg-lime rounded-xl text-sm leading-relaxed">
-            <strong>Tip:</strong> Pin where drivers should park — not your front door.
-          </div>
-
-          <div className="mt-4 flex gap-3 pb-2">
-            <button onClick={() => navigate('/host/spots')}
-              className="px-5 py-3 bg-white border border-black/10 rounded-full text-sm font-semibold text-muted hover:bg-paper2 transition-colors">
-              Back
-            </button>
-            <button onClick={handleContinue} disabled={!loc.lat || !loc.lng}
-              className="flex-1 py-3 bg-ink text-paper rounded-full text-sm font-semibold hover:bg-ink/90 disabled:opacity-40 transition-colors">
-              Continue: Details →
-            </button>
+          <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
+            <span role="status" className={`text-sm font-medium ${pinned ? 'text-success' : 'text-muted'}`}>
+              {pinned ? '✓ Pin placed. Tap elsewhere to move it.' : 'No pin yet'}
+            </span>
+            <Button variant="secondary" onClick={locate} disabled={locating}>{locating ? 'Finding you…' : 'Use my current location'}</Button>
           </div>
         </div>
-      </div>
-    </div>
+        <Field label="Address" required maxLength={300} autoComplete="street-address" placeholder="Road 113, Gulshan 2, Dhaka"
+          value={draft.address} onChange={e => update({ address: e.target.value })} />
+        <div>
+          <FormError>{problem}</FormError>
+          <Button type="submit" fullWidth>Continue</Button>
+        </div>
+      </form>
+    </WizardStep>
   )
 }

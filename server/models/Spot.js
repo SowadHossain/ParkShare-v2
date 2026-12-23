@@ -1,5 +1,14 @@
 const supabase = require('../config/supabase')
 
+const SIZES = ['sedan', 'suv', 'van', 'truck'] // smallest first
+
+function metresBetween(lat1, lng1, lat2, lng2) {
+  const rad = d => (d * Math.PI) / 180
+  const a = Math.sin(rad(lat2 - lat1) / 2) ** 2
+    + Math.cos(rad(lat1)) * Math.cos(rad(lat2)) * Math.sin(rad(lng2 - lng1) / 2) ** 2
+  return 2 * 6371000 * Math.asin(Math.sqrt(a))
+}
+
 const Spot = {
   async findById(id) {
     const { data, error } = await supabase.from('v_spots').select('*').eq('id', id).maybeSingle()
@@ -26,7 +35,7 @@ const Spot = {
   },
 
   async update(id, fields) {
-    const allowed = ['title', 'description', 'address', 'latitude', 'longitude', 'hourly_price', 'vehicle_size', 'rules', 'available_from', 'available_to', 'is_active']
+    const allowed = ['title', 'description', 'address', 'latitude', 'longitude', 'hourly_price', 'vehicle_size', 'rules', 'available_from', 'available_to', 'is_active', 'images']
     const updateObj = {}
     for (const [key, val] of Object.entries(fields)) {
       const col = key.replace(/([A-Z])/g, '_$1').toLowerCase()
@@ -59,16 +68,20 @@ const Spot = {
       p_lng:          lng          || null,
       p_max_price:    maxPrice     || null,
       p_min_rating:   minRating    || null,
-      p_vehicle_size: vehicleSize  || null,
+      p_vehicle_size: null, // the SQL only matches the exact size, so fit is checked below
       p_start_time:   startTime    || null,
       p_end_time:     endTime      || null,
       p_radius:       radius,
     })
     if (error) throw error
-    return data || []
+    const fits = (data || []).filter(s => !vehicleSize || SIZES.indexOf(s.vehicle_size) >= SIZES.indexOf(vehicleSize))
+    if (lat == null || lng == null) return fits
+    return fits
+      .map(s => ({ ...s, distance_m: Math.round(metresBetween(lat, lng, parseFloat(s.latitude), parseFloat(s.longitude))) }))
+      .sort((a, b) => a.distance_m - b.distance_m)
   },
 
-  async getAll({ limit = 50, offset = 0 } = {}) {
+  async getAll({ limit = 200, offset = 0 } = {}) {
     const { data, error } = await supabase
       .from('v_spots')
       .select('*')

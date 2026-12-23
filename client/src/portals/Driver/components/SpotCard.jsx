@@ -1,7 +1,7 @@
 import { Link } from 'react-router-dom'
 
 function distance(m) {
-  if (!m) return null
+  if (m == null) return null
   return m < 1000 ? `${Math.round(m)} m` : `${(m / 1000).toFixed(1)} km`
 }
 

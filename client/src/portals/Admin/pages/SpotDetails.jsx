@@ -1,118 +1,78 @@
-import { useEffect, useState } from 'react'
-import { useParams, Link, useNavigate } from 'react-router-dom'
+import { useState } from 'react'
+import { Link, useNavigate, useParams } from 'react-router-dom'
 import axios from 'axios'
 import { API } from '../../../context/AuthContext.jsx'
-import StarRating from '../../../components/UI/StarRating.jsx'
+import useApi from '../../../utils/useApi.js'
+import { errorText, openHours, rate, sizeLabel } from '../../../utils/format.js'
+import DeleteDialog, { DELETE_SPACE } from '../components/DeleteDialog.jsx'
+import Page, { Details, Panel } from '../../../components/UI/Page.jsx'
+import Button from '../../../components/UI/Button.jsx'
 import Loader from '../../../components/UI/Loader.jsx'
-import ConfirmDialog from '../../../components/UI/ConfirmDialog.jsx'
+import LoadError from '../../../components/UI/LoadError.jsx'
+import ReviewList from '../../../components/UI/ReviewList.jsx'
+import SpaceStatus from '../../../components/UI/SpaceStatus.jsx'
+import { FormError } from '../../../components/UI/Field.jsx'
 
 export default function AdminSpotDetails() {
   const { id } = useParams()
   const navigate = useNavigate()
-  const [spot, setSpot] = useState(null)
-  const [reviews, setReviews] = useState([])
-  const [loading, setLoading] = useState(true)
-  const [showDelete, setShowDelete] = useState(false)
-
-  useEffect(() => {
-    Promise.all([
-      axios.get(`${API}/spots/${id}`),
-      axios.get(`${API}/reviews/spot/${id}`).catch(() => ({ data: [] })),
-    ]).then(([sr, rr]) => {
-      setSpot(sr.data)
-      setReviews(rr.data)
-    }).finally(() => setLoading(false))
-  }, [id])
-
-  async function handleDelete() {
-    await axios.delete(`${API}/spots/${id}`)
-    navigate('/admin/spots')
-  }
-
-  async function toggleActive() {
-    const { data } = await axios.patch(`${API}/spots/${id}`, { is_active: !spot.is_active })
-    setSpot(prev => ({ ...prev, is_active: data.is_active }))
-  }
+  const { data: spot, setData, loading, error, reload } = useApi(`/spots/${id}`)
+  const { data: reviews } = useApi(`/reviews/spot/${id}`)
+  const [saving, setSaving] = useState(false)
+  const [deleting, setDeleting] = useState(false)
+  const [problem, setProblem] = useState('')
 
   if (loading) return <Loader />
-  if (!spot) return <div className="p-10 text-center text-muted">Spot not found.</div>
+  if (error) return <LoadError status={error} what="this space" onRetry={reload} />
 
-  const fields = [
-    ['Address', spot.address],
-    ['Price', `৳${parseFloat(spot.hourly_price).toFixed(0)}/hr`],
-    ['Vehicle size', spot.vehicle_size],
-    ['Status', spot.is_active ? 'Active' : 'Paused'],
-    ['Host', spot.host_name],
-    ['Available', `${spot.available_from ? new Date(spot.available_from).toLocaleDateString() : '—'} → ${spot.available_to ? new Date(spot.available_to).toLocaleDateString() : '—'}`],
-    ['Avg rating', spot.avg_rating ? `${parseFloat(spot.avg_rating).toFixed(1)} / 5` : 'No reviews'],
-  ]
+  async function toggleActive() {
+    setSaving(true)
+    setProblem('')
+    try {
+      const { data } = await axios.patch(`${API}/spots/${id}`, { is_active: !spot.is_active })
+      setData(s => ({ ...s, is_active: data.is_active }))
+    } catch (err) {
+      setProblem(errorText(err, 'Couldn’t change this space.'))
+    } finally {
+      setSaving(false)
+    }
+  }
 
   return (
-    <div className="p-8 max-w-2xl">
-      <Link to="/admin/spots" className="text-sm text-muted hover:text-ink mb-6 block">← All spots</Link>
-
-      <div className="mb-6">
-        <div className="font-mono text-xs text-muted tracking-wider mb-1">SPOT #{id}</div>
-        <h1 className="text-2xl font-bold tracking-tight">{spot.title}</h1>
-        {spot.description && <p className="text-sm text-muted mt-2">{spot.description}</p>}
-      </div>
-
-      <div className="bg-white border border-black/10 rounded-2xl p-5 space-y-3 text-sm mb-6">
-        {fields.map(([k, v]) => (
-          <div key={k} className="flex justify-between">
-            <span className="text-muted">{k}</span>
-            <span className="font-medium">{v}</span>
-          </div>
-        ))}
-        {spot.rules && (
-          <div className="pt-3 border-t border-black/10">
-            <div className="text-muted mb-1">Rules</div>
-            <div className="text-sm">{spot.rules}</div>
-          </div>
-        )}
-      </div>
-
-      {reviews.length > 0 && (
-        <div className="mb-6">
-          <h2 className="font-bold text-base mb-3">Reviews ({reviews.length})</h2>
-          <div className="flex flex-col gap-2">
-            {reviews.slice(0, 5).map(r => (
-              <div key={r.id} className="p-3 bg-white border border-black/10 rounded-xl text-sm">
-                <div className="flex items-center gap-2 mb-1">
-                  <StarRating value={r.rating} size="sm" />
-                  <span className="text-xs text-muted">by {r.reviewer_name}</span>
-                </div>
-                {r.comment && <p className="text-muted text-xs">{r.comment}</p>}
-              </div>
-            ))}
-          </div>
+    <Page title={spot.title} intro={spot.address} back={['/admin/spots', 'Spaces']}>
+      {spot.images?.length > 0 && (
+        <div className="mb-5 grid grid-cols-2 sm:grid-cols-3 gap-2">
+          {spot.images.map((src, i) => <img key={src} src={src} alt={`Photo ${i + 1}`} className="w-full h-32 object-cover rounded-control bg-paper2" />)}
         </div>
       )}
+      <Panel>
+        <div className="mb-3"><SpaceStatus active={spot.is_active} /></div>
+        <Details rows={[
+          ['Host', <Link to={`/admin/users/${spot.host_id}`} className="underline underline-offset-4">{spot.host_name}</Link>],
+          ['Price', rate(spot.hourly_price), true],
+          ['Fits up to', sizeLabel(spot.vehicle_size)],
+          ['Open', openHours(spot), true],
+          ['Bookings', spot.booking_count],
+        ]} />
+        {spot.description && <p className="pt-4 border-t border-ink/10 leading-relaxed whitespace-pre-line">{spot.description}</p>}
+        {spot.rules && (
+          <div className="mt-4 pt-4 border-t border-ink/10">
+            <h2 className="mb-1 font-semibold">House rules</h2>
+            <p className="leading-relaxed whitespace-pre-line">{spot.rules}</p>
+          </div>
+        )}
+      </Panel>
+      {reviews && <Panel title="Reviews"><ReviewList reviews={reviews} /></Panel>}
 
-      <div className="flex gap-3">
-        <button onClick={toggleActive}
-          className={`px-5 py-2.5 rounded-xl text-sm font-semibold transition-colors ${
-            spot.is_active
-              ? 'bg-paper2 text-ink hover:bg-paper2/70'
-              : 'bg-lime text-ink hover:bg-lime/80'
-          }`}>
-          {spot.is_active ? 'Pause spot' : 'Activate spot'}
-        </button>
-        <button onClick={() => setShowDelete(true)}
-          className="px-5 py-2.5 bg-red-50 text-red-600 rounded-xl text-sm font-semibold hover:bg-red-100 transition-colors">
-          Delete spot
-        </button>
+      <FormError>{problem}</FormError>
+      <div className="flex flex-wrap justify-between gap-3">
+        <Button variant="secondary" disabled={saving} onClick={toggleActive}>{spot.is_active ? 'Pause space' : 'Let it take bookings'}</Button>
+        <Button variant="danger" onClick={() => setDeleting(true)}>Delete space</Button>
       </div>
-
-      <ConfirmDialog
-        open={showDelete}
-        title="Delete spot?"
-        message={`Permanently delete "${spot.title}" and all associated bookings?`}
-        confirmLabel="Delete"
-        danger
-        onConfirm={handleDelete}
-        onCancel={() => setShowDelete(false)}
-      />
-    </div>
+      {deleting && (
+        <DeleteDialog path={`/spots/${id}`} title={`Delete ${spot.title}?`} message={DELETE_SPACE}
+          onClose={() => setDeleting(false)} onDeleted={() => navigate('/admin/spots', { replace: true })} />
+      )}
+    </Page>
   )
 }

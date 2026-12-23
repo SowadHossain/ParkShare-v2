@@ -1,103 +1,67 @@
-import { useEffect, useState } from 'react'
-import { useParams, Link, useNavigate } from 'react-router-dom'
-import axios from 'axios'
-import { API } from '../../../context/AuthContext.jsx'
-import StatusBadge from '../../../components/UI/StatusBadge.jsx'
+import { useState } from 'react'
+import { useNavigate, useParams } from 'react-router-dom'
+import useApi from '../../../utils/useApi.js'
+import { date, range, taka } from '../../../utils/format.js'
+import DeleteDialog, { DELETE_USER } from '../components/DeleteDialog.jsx'
+import KycBadge from '../components/KycBadge.jsx'
+import List, { Row } from '../components/List.jsx'
+import Avatar from '../../Account/Avatar.jsx'
+import Page, { Details, Panel } from '../../../components/UI/Page.jsx'
+import Button from '../../../components/UI/Button.jsx'
 import Loader from '../../../components/UI/Loader.jsx'
-import ConfirmDialog from '../../../components/UI/ConfirmDialog.jsx'
+import LoadError from '../../../components/UI/LoadError.jsx'
+import StatusBadge from '../../../components/UI/StatusBadge.jsx'
 
 export default function AdminUserDetails() {
   const { id } = useParams()
   const navigate = useNavigate()
-  const [user, setUser] = useState(null)
-  const [bookings, setBookings] = useState([])
-  const [loading, setLoading] = useState(true)
-  const [showDelete, setShowDelete] = useState(false)
-
-  useEffect(() => {
-    Promise.all([
-      axios.get(`${API}/users/${id}`),
-      axios.get(`${API}/bookings/driver/${id}`).catch(() => ({ data: [] })),
-    ]).then(([ur, br]) => {
-      setUser(ur.data)
-      setBookings(br.data)
-    }).finally(() => setLoading(false))
-  }, [id])
-
-  async function handleDelete() {
-    await axios.delete(`${API}/users/${id}`)
-    navigate('/admin/users')
-  }
+  const { data: user, loading, error, reload } = useApi(`/users/${id}`)
+  // Hosts have bookings on their spaces rather than bookings of their own.
+  const { data: bookings } = useApi(user && user.role !== 'admin' ? `/bookings/${user.role}/${id}` : null)
+  const [deleting, setDeleting] = useState(false)
 
   if (loading) return <Loader />
-  if (!user) return <div className="p-10 text-center text-muted">User not found.</div>
-
-  const fields = [
-    ['Email', user.email],
-    ['Phone', user.phone || 'Not set'],
-    ['Role', user.role],
-    ['Onboarded', user.is_onboarded ? 'Yes' : 'No'],
-    ['Google OAuth', user.google_id ? 'Yes' : 'No'],
-    ['Joined', new Date(user.created_at).toLocaleDateString()],
-  ]
+  if (error) return <LoadError status={error} what="this user" onRetry={reload} />
+  const member = user.role !== 'admin'
 
   return (
-    <div className="p-8 max-w-2xl">
-      <Link to="/admin/users" className="text-sm text-muted hover:text-ink mb-6 block">← All users</Link>
-
-      <div className="flex items-center gap-5 mb-6">
-        <div className="w-14 h-14 rounded-full bg-ink text-paper flex items-center justify-center text-xl font-bold">
-          {user.name?.[0]?.toUpperCase()}
+    <Page title={user.name} intro={user.email} back={['/admin/users', 'Users']}>
+      <Panel>
+        <div className="flex items-center gap-4 mb-3">
+          <Avatar user={user} />
+          {member && <KycBadge status={user.kyc_status} />}
         </div>
-        <div>
-          <h1 className="text-2xl font-bold tracking-tight">{user.name}</h1>
-          <div className="text-sm text-muted">{user.email}</div>
-        </div>
-      </div>
+        <Details rows={[
+          ['Account', <span className="capitalize">{user.role}</span>],
+          ['Phone', user.phone || 'Not added'],
+          member && ['National ID', user.nid || 'Not provided', true],
+          user.role === 'driver' && ['Licence plate', user.license_plate || 'Not provided', true],
+          ['Signs in with', user.google_id ? 'Google' : 'Email and password'],
+          ['Joined', date(user.created_at)],
+        ]} />
+      </Panel>
 
-      <div className="bg-white border border-black/10 rounded-2xl p-5 space-y-3 text-sm mb-6">
-        {fields.map(([k, v]) => (
-          <div key={k} className="flex justify-between">
-            <span className="text-muted">{k}</span>
-            <span className="font-medium">{v}</span>
-          </div>
-        ))}
-      </div>
-
-      {bookings.length > 0 && (
-        <div className="mb-6">
-          <h2 className="font-bold text-base mb-3">Recent bookings</h2>
-          <div className="flex flex-col gap-2">
-            {bookings.slice(0, 5).map(b => (
-              <div key={b.id} className="flex items-center justify-between p-3 bg-white border border-black/10 rounded-xl text-sm">
-                <div>
-                  <div className="font-medium">{b.spot_title}</div>
-                  <div className="text-xs text-muted">{new Date(b.start_time).toLocaleDateString('en-BD', { timeZone: 'Asia/Dhaka' })}</div>
-                </div>
-                <div className="flex items-center gap-2">
-                  <StatusBadge status={b.status} />
-                  <span className="font-mono text-xs">৳{parseFloat(b.total_price).toFixed(2)}</span>
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
+      {bookings && (
+        <section className="mb-8">
+          <h2 className="mb-3 text-xl font-bold">Recent bookings</h2>
+          {bookings.length === 0 ? <p className="text-muted">No bookings yet.</p> : (
+            <List>
+              {bookings.slice(0, 5).map(b => (
+                <Row key={b.id} actions={<StatusBadge status={b.status} />}>
+                  <div className="font-semibold break-words">{b.spot_title}</div>
+                  <div className="font-mono text-sm text-muted">{range(b.start_time, b.end_time)}, {taka(b.total_price)}</div>
+                </Row>
+              ))}
+            </List>
+          )}
+        </section>
       )}
 
-      <button onClick={() => setShowDelete(true)}
-        className="px-5 py-2.5 bg-red-50 text-red-600 rounded-xl text-sm font-semibold hover:bg-red-100 transition-colors">
-        Delete this user
-      </button>
-
-      <ConfirmDialog
-        open={showDelete}
-        title="Delete user?"
-        message={`Permanently delete ${user.name}'s account and all associated data?`}
-        confirmLabel="Delete"
-        danger
-        onConfirm={handleDelete}
-        onCancel={() => setShowDelete(false)}
-      />
-    </div>
+      {member && <Button variant="danger" onClick={() => setDeleting(true)}>Delete user</Button>}
+      {deleting && (
+        <DeleteDialog path={`/users/${id}`} title={`Delete ${user.name}?`} message={DELETE_USER}
+          onClose={() => setDeleting(false)} onDeleted={() => navigate('/admin/users', { replace: true })} />
+      )}
+    </Page>
   )
 }

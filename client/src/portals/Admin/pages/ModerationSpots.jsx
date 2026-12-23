@@ -1,64 +1,55 @@
-import { useEffect, useState } from 'react'
-import axios from 'axios'
-import { API } from '../../../context/AuthContext.jsx'
-import SpotRow from '../components/SpotRow.jsx'
+import { useState } from 'react'
+import { Link } from 'react-router-dom'
+import useApi from '../../../utils/useApi.js'
+import { rate } from '../../../utils/format.js'
+import DeleteDialog, { DELETE_SPACE } from '../components/DeleteDialog.jsx'
+import List, { deleteButton, Row, viewLink } from '../components/List.jsx'
+import Page from '../../../components/UI/Page.jsx'
 import Loader from '../../../components/UI/Loader.jsx'
+import LoadError from '../../../components/UI/LoadError.jsx'
 import EmptyState from '../../../components/UI/EmptyState.jsx'
-import ConfirmDialog from '../../../components/UI/ConfirmDialog.jsx'
+import SpaceStatus from '../../../components/UI/SpaceStatus.jsx'
+import Field from '../../../components/UI/Field.jsx'
 
 export default function ModerationSpots() {
-  const [spots, setSpots] = useState([])
-  const [loading, setLoading] = useState(true)
+  // The admin endpoint, not the public search: that one hides paused spaces.
+  const { data: spots, setData, loading, error, reload } = useApi('/spots/all')
   const [search, setSearch] = useState('')
-  const [deleteId, setDeleteId] = useState(null)
+  const [target, setTarget] = useState(null)
 
-  useEffect(() => {
-    axios.get(`${API}/spots`)
-      .then(r => setSpots(r.data))
-      .finally(() => setLoading(false))
-  }, [])
-
-  async function handleDelete() {
-    await axios.delete(`${API}/spots/${deleteId}`)
-    setSpots(prev => prev.filter(s => s.id !== deleteId))
-    setDeleteId(null)
-  }
-
-  const filtered = search
-    ? spots.filter(s =>
-        s.title?.toLowerCase().includes(search.toLowerCase()) ||
-        s.address?.toLowerCase().includes(search.toLowerCase()) ||
-        s.host_name?.toLowerCase().includes(search.toLowerCase())
-      )
-    : spots
+  const term = search.trim().toLowerCase()
+  const shown = (spots || []).filter(s => [s.title, s.address, s.host_name].some(v => v?.toLowerCase().includes(term)))
 
   return (
-    <div className="p-8">
-      <div className="font-mono text-xs text-muted tracking-wider mb-1">ADMIN · SPOTS</div>
-      <h1 className="text-3xl font-bold tracking-tight mb-6">Spots.</h1>
-
-      <input value={search} onChange={e => setSearch(e.target.value)} placeholder="Search by title, address or host…"
-        className="w-full max-w-sm px-4 py-2.5 bg-white border border-black/10 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-ink/20 mb-6" />
-
-      {loading ? <Loader size="sm" />
-        : filtered.length === 0
-        ? <EmptyState icon="🅿" title="No spots found" message="No parking spots match your search." />
+    <Page title="Spaces" width="wide">
+      <div className="mb-5 max-w-md"><Field label="Search by title, address or host" type="search" value={search} onChange={e => setSearch(e.target.value)} /></div>
+      {loading ? <Loader />
+        : error ? <LoadError status={error} what="spaces" onRetry={reload} />
+        : shown.length === 0 ? <EmptyState title={term ? 'No spaces match' : 'No spaces yet'} message={term ? 'Try another title, address or host.' : 'Spaces appear here once hosts publish them.'} />
         : (
-          <div className="flex flex-col gap-2">
-            {filtered.map(s => <SpotRow key={s.id} spot={s} onDelete={setDeleteId} />)}
-          </div>
-        )
-      }
-
-      <ConfirmDialog
-        open={!!deleteId}
-        title="Delete spot?"
-        message="This will permanently delete the parking spot and all associated bookings. This cannot be undone."
-        confirmLabel="Delete"
-        danger
-        onConfirm={handleDelete}
-        onCancel={() => setDeleteId(null)}
-      />
-    </div>
+          <List>
+            {shown.map(s => (
+              <Row key={s.id} actions={(
+                <>
+                  <Link to={`/admin/spots/${s.id}`} aria-label={`View ${s.title}`} className={viewLink}>View</Link>
+                  <button type="button" onClick={() => setTarget(s)} aria-label={`Delete ${s.title}`} className={deleteButton}>Delete</button>
+                </>
+              )}>
+                <div className="font-semibold break-words">{s.title}</div>
+                <div className="text-sm text-muted break-words">{s.address}</div>
+                <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
+                  <SpaceStatus active={s.is_active} />
+                  <span>{s.host_name}</span>
+                  <span className="font-mono">{rate(s.hourly_price)}</span>
+                </div>
+              </Row>
+            ))}
+          </List>
+        )}
+      {target && (
+        <DeleteDialog path={`/spots/${target.id}`} title={`Delete ${target.title}?`} message={DELETE_SPACE} onClose={() => setTarget(null)}
+          onDeleted={() => { setData(list => list.filter(s => s.id !== target.id)); setTarget(null) }} />
+      )}
+    </Page>
   )
 }

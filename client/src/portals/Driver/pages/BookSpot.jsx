@@ -1,237 +1,141 @@
-import { useEffect, useState, useCallback } from 'react'
-import { useParams, useNavigate, Link } from 'react-router-dom'
+import { useState } from 'react'
+import { Navigate, useNavigate, useParams } from 'react-router-dom'
 import axios from 'axios'
-import { API } from '../../../context/AuthContext.jsx'
+import { useAuth, API } from '../../../context/AuthContext.jsx'
+import useApi from '../../../utils/useApi.js'
+import { date as showDate, dayKey, errorText, openHours, rate, taka, time, tooLarge } from '../../../utils/format.js'
+import Page, { Details, Panel } from '../../../components/UI/Page.jsx'
+import Button from '../../../components/UI/Button.jsx'
+import Loader from '../../../components/UI/Loader.jsx'
+import LoadError from '../../../components/UI/LoadError.jsx'
+import Field, { FormError, Select } from '../../../components/UI/Field.jsx'
 
-const BDT = { timeZone: 'Asia/Dhaka' }
+const STEP = 15 * 60000
+const HOUR = 60 * 60000
+const DAY = 24 * HOUR
 
-function todayBDT() {
-  return new Date().toLocaleDateString('en-CA', BDT) // YYYY-MM-DD
+// When the space opens on a date, and for how long. Hours can run past midnight; no hours means always open.
+function opening(spot, day) {
+  if (!spot.available_from || !spot.available_to) return { from: Date.parse(`${day}T00:00:00+06:00`), length: DAY }
+  const from = Date.parse(`${day}T${spot.available_from.slice(0, 5)}:00+06:00`)
+  const to = Date.parse(`${day}T${spot.available_to.slice(0, 5)}:00+06:00`)
+  return { from, length: to > from ? to - from : to - from + DAY }
 }
 
-function parseTimeBDT(dateObj) {
-  // Returns { h, m } in BDT from a UTC Date
-  const [h, m] = dateObj.toLocaleTimeString('en-GB', { ...BDT, hour: '2-digit', minute: '2-digit' }).split(':').map(Number)
-  return { h, m }
-}
-
-function formatTimeBDT(dateObj) {
-  return dateObj.toLocaleTimeString('en-BD', { ...BDT, hour: '2-digit', minute: '2-digit', hour12: true })
-}
-
-function makeBDTSlots(date, availableFrom, availableTo) {
-  const fromStr = availableFrom ? availableFrom.slice(0, 5) : '00:00'
-  const toStr   = availableTo   ? availableTo.slice(0, 5)   : '23:45'
-  const slotEnd = new Date(date + 'T' + toStr + ':00+06:00')
-  const slots   = []
-  const cur     = new Date(date + 'T' + fromStr + ':00+06:00')
-  while (cur < slotEnd) {
-    slots.push(new Date(cur))
-    cur.setMinutes(cur.getMinutes() + 15)
+// Start times with at least an hour free, and the latest end for each. All values are timestamps.
+function freeStarts(spot, day, booked) {
+  const { from, length } = opening(spot, day)
+  const busy = booked.map(b => [Date.parse(b.start), Date.parse(b.end)])
+  const starts = []
+  for (let start = Math.ceil(from / STEP) * STEP; start < from + length; start += STEP) {
+    if (start <= Date.now() || busy.some(([s, e]) => start >= s && start < e)) continue
+    const closes = length === DAY ? start + DAY : from + length
+    const latest = Math.min(closes, ...busy.filter(([s]) => s > start).map(([s]) => s))
+    if (latest - start >= HOUR) starts.push({ start, latest })
   }
-  return slots
+  return starts
 }
 
-function isSlotBooked(slotStart, bookedRanges) {
-  const slotEnd = new Date(slotStart.getTime() + 15 * 60 * 1000)
-  return bookedRanges.some(r => {
-    const bs = new Date(r.start), be = new Date(r.end)
-    return slotStart < be && slotEnd > bs
-  })
+function endTimes({ start, latest }) {
+  const ends = []
+  for (let end = start + HOUR; end <= latest; end += STEP) ends.push(end)
+  return ends
 }
 
-function maxEndForStart(startSlot, bookedRanges, availableToStr, date) {
-  const toStr   = availableToStr ? availableToStr.slice(0, 5) : '23:45'
-  const hardEnd = new Date(date + 'T' + toStr + ':00+06:00')
-  let cap = hardEnd
-  for (const r of bookedRanges) {
-    const bs = new Date(r.start)
-    if (bs > startSlot && bs < cap) cap = bs
-  }
-  return cap
+function hoursLabel(ms) {
+  const h = ms / HOUR
+  return `${Number(h.toFixed(2))} ${h === 1 ? 'hour' : 'hours'}`
 }
 
 export default function BookSpot() {
   const { id } = useParams()
+  const { user } = useAuth()
   const navigate = useNavigate()
-  const [spot, setSpot] = useState(null)
-  const [selectedDate, setSelectedDate] = useState(todayBDT())
-  const [startSlot, setStartSlot] = useState(null)
-  const [endSlot, setEndSlot] = useState(null)
-  const [bookedRanges, setBookedRanges] = useState([])
-  const [loadingSlots, setLoadingSlots] = useState(false)
-  const [error, setError] = useState('')
-  const [submitting, setSubmitting] = useState(false)
+  const today = dayKey(Date.now())
+  const [day, setDay] = useState(today)
+  const [start, setStart] = useState('')
+  const [end, setEnd] = useState('')
+  const [sending, setSending] = useState(false)
+  const [problem, setProblem] = useState('')
+  const { data: spot, loading, error, reload } = useApi(`/spots/${id}`)
+  const slots = useApi(day ? `/spots/${id}/booked-slots?date=${day}` : null)
 
-  useEffect(() => {
-    axios.get(`${API}/spots/${id}`).then(r => setSpot(r.data))
-  }, [id])
+  if (loading) return <Loader />
+  if (error) return <LoadError status={error} what="this space" onRetry={reload} />
+  if (!spot.is_active || tooLarge(user, spot)) return <Navigate to={`/driver/spots/${id}`} replace />
 
-  const fetchBookedSlots = useCallback(async (date) => {
-    setLoadingSlots(true)
-    try {
-      const r = await axios.get(`${API}/spots/${id}/booked-slots`, { params: { date } })
-      setBookedRanges(r.data)
-    } catch {
-      setBookedRanges([])
-    } finally {
-      setLoadingSlots(false)
-    }
-  }, [id])
+  const starts = slots.data ? freeStarts(spot, day, slots.data) : []
+  const chosen = starts.find(s => String(s.start) === start)
+  const ends = chosen ? endTimes(chosen) : []
+  const endAt = ends.find(e => String(e) === end)
+  const total = endAt ? ((endAt - chosen.start) / HOUR) * parseFloat(spot.hourly_price) : 0
+  // Names the day only when the time falls after midnight.
+  const label = t => (dayKey(t) === day ? time(t) : `${time(t)}, ${showDate(t)}`)
 
-  useEffect(() => {
-    setStartSlot(null)
-    setEndSlot(null)
-    fetchBookedSlots(selectedDate)
-  }, [selectedDate, fetchBookedSlots])
-
-  if (!spot) return <div className="p-10 text-center text-muted">Loading…</div>
-
-  const allSlots = makeBDTSlots(selectedDate, spot.available_from, spot.available_to)
-
-  // Start slots: not within any booked range, and at least 1h before available_to
-  const toStr = spot.available_to ? spot.available_to.slice(0, 5) : '23:45'
-  const latestStart = new Date(selectedDate + 'T' + toStr + ':00+06:00')
-  latestStart.setMinutes(latestStart.getMinutes() - 60)
-  const startSlots = allSlots.filter(s => s <= latestStart && !isSlotBooked(s, bookedRanges))
-
-  // End slots: only after start chosen; must be >= start + 1h, capped by next booking
-  let endSlots = []
-  if (startSlot) {
-    const cap = maxEndForStart(startSlot, bookedRanges, spot.available_to, selectedDate)
-    const minEnd = new Date(startSlot.getTime() + 60 * 60 * 1000)
-    endSlots = []
-    const cur = new Date(startSlot.getTime() + 15 * 60 * 1000)
-    while (cur <= cap) {
-      if (cur >= minEnd) endSlots.push(new Date(cur))
-      cur.setMinutes(cur.getMinutes() + 15)
-    }
-  }
-
-  const hours = startSlot && endSlot ? (endSlot - startSlot) / 3600000 : 0
-  const total = hours > 0 ? (hours * parseFloat(spot.hourly_price)).toFixed(2) : '0.00'
+  function changeDay(value) { setDay(value); setStart(''); setEnd(''); setProblem('') }
 
   async function handleSubmit(e) {
     e.preventDefault()
-    if (!startSlot || !endSlot) { setError('Please select start and end times'); return }
-    setError('')
-    setSubmitting(true)
+    if (!endAt) return
+    setSending(true)
+    setProblem('')
     try {
-      const res = await axios.post(`${API}/bookings`, {
-        spotId: id,
-        startTime: startSlot.toISOString(),
-        endTime:   endSlot.toISOString(),
+      const { data } = await axios.post(`${API}/bookings`, {
+        spotId: spot.id,
+        startTime: new Date(chosen.start).toISOString(),
+        endTime: new Date(endAt).toISOString(),
       })
-      navigate(`/driver/bookings/${res.data.id}`)
+      navigate(`/driver/bookings/${data.id}`, { replace: true })
     } catch (err) {
-      setError(err.response?.data?.message || 'Failed to create booking')
-    } finally {
-      setSubmitting(false)
+      setProblem(errorText(err, 'Couldn’t send your request.'))
+      setSending(false)
+      if (err.response?.status === 409) { setStart(''); setEnd(''); slots.reload() }
     }
   }
 
   return (
-    <div className="max-w-md mx-auto px-6 py-10">
-      <Link to={`/driver/spots/${id}`} className="text-sm text-muted hover:text-ink mb-6 block">← Back to spot</Link>
-      <div className="font-mono text-xs text-muted tracking-wider mb-2">BOOKING</div>
-      <h1 className="text-3xl font-bold tracking-tight mb-2">{spot.title}</h1>
-      <p className="text-muted text-sm mb-1">{spot.address}</p>
-      {spot.available_from && spot.available_to && (
-        <p className="text-xs text-muted mb-8 font-mono">
-          Available {spot.available_from.slice(0,5)} – {spot.available_to.slice(0,5)} · ৳{parseFloat(spot.hourly_price).toFixed(0)}/hr · Min 1 hour
-        </p>
-      )}
+    <Page title="Choose a time" intro={spot.title} back={[`/driver/spots/${id}`, 'Space']} width="narrow">
+      <Panel>
+        <Details rows={[
+          ['Address', spot.address],
+          ['Price', rate(spot.hourly_price), true],
+          ['Open', openHours(spot), true],
+          ['Shortest stay', '1 hour'],
+        ]} />
+      </Panel>
 
-      {error && <div className="mb-4 p-3 bg-red-50 text-red-700 rounded-xl text-sm">{error}</div>}
+      <form onSubmit={handleSubmit} className="flex flex-col gap-5">
+        <Field label="Date" type="date" required min={today} value={day} onChange={e => changeDay(e.target.value)} />
 
-      <form onSubmit={handleSubmit} className="flex flex-col gap-6">
-        {/* Date picker */}
-        <div>
-          <label className="font-mono text-[11px] text-muted tracking-wider">DATE</label>
-          <input type="date" required
-            min={todayBDT()}
-            value={selectedDate}
-            onChange={e => setSelectedDate(e.target.value)}
-            className="mt-1.5 w-full px-4 py-3.5 bg-white border border-black/10 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-ink/20" />
-        </div>
-
-        {/* Start time slot grid */}
-        <div>
-          <label className="font-mono text-[11px] text-muted tracking-wider mb-3 block">
-            START TIME {startSlot && <span className="text-ink">· {formatTimeBDT(startSlot)}</span>}
-          </label>
-          {loadingSlots ? (
-            <div className="text-xs text-muted animate-pulse">Loading availability…</div>
-          ) : startSlots.length === 0 ? (
-            <div className="text-xs text-muted">No available slots on this date.</div>
-          ) : (
-            <div className="flex flex-wrap gap-2">
-              {startSlots.map(slot => {
-                const isSelected = startSlot && slot.getTime() === startSlot.getTime()
-                return (
-                  <button key={slot.toISOString()} type="button"
-                    onClick={() => { setStartSlot(slot); setEndSlot(null) }}
-                    className={`px-3 py-2 rounded-xl text-xs font-mono font-semibold border transition-all ${
-                      isSelected
-                        ? 'bg-ink text-paper border-ink'
-                        : 'bg-white text-ink border-black/15 hover:border-black/40'
-                    }`}>
-                    {formatTimeBDT(slot)}
-                  </button>
-                )
-              })}
+        {!day ? null
+          : slots.error ? (
+            <p role="alert" className="text-sm text-danger">
+              Couldn’t check free times.{' '}
+              <button type="button" onClick={slots.reload} className="min-h-[44px] font-semibold underline underline-offset-4">Try again</button>
+            </p>
+          )
+          : slots.loading ? <Loader size="sm" />
+          : starts.length === 0 ? <p role="status" className="p-4 bg-paper2 rounded-panel text-sm">No free times on this date. Try another day.</p>
+          : (
+            <div className="grid grid-cols-2 gap-3">
+              <Select label="Arrive" required value={chosen ? start : ''} onChange={e => { setStart(e.target.value); setEnd('') }}
+                options={[['', 'Choose'], ...starts.map(s => [s.start, label(s.start)])]} />
+              <Select label="Leave" required disabled={!chosen} value={endAt ? end : ''} onChange={e => setEnd(e.target.value)}
+                options={[['', 'Choose'], ...ends.map(t => [t, label(t)])]} />
             </div>
           )}
+
+        {endAt && (
+          <div aria-live="polite">
+            <Details rows={[['Duration', hoursLabel(endAt - chosen.start)]]} total={['Total', taka(total)]} />
+          </div>
+        )}
+        <div>
+          <FormError>{problem}</FormError>
+          <Button type="submit" fullWidth disabled={sending || !endAt}>{sending ? 'Sending…' : 'Request to book'}</Button>
+          <p className="mt-3 text-sm text-muted">The host approves first. You aren’t charged now.</p>
         </div>
-
-        {/* End time slot grid */}
-        {startSlot && (
-          <div>
-            <label className="font-mono text-[11px] text-muted tracking-wider mb-3 block">
-              END TIME {endSlot && <span className="text-ink">· {formatTimeBDT(endSlot)}</span>}
-            </label>
-            {endSlots.length === 0 ? (
-              <div className="text-xs text-muted">No available end times after this slot.</div>
-            ) : (
-              <div className="flex flex-wrap gap-2">
-                {endSlots.map(slot => {
-                  const isSelected = endSlot && slot.getTime() === endSlot.getTime()
-                  return (
-                    <button key={slot.toISOString()} type="button"
-                      onClick={() => setEndSlot(slot)}
-                      className={`px-3 py-2 rounded-xl text-xs font-mono font-semibold border transition-all ${
-                        isSelected
-                          ? 'bg-ink text-paper border-ink'
-                          : 'bg-white text-ink border-black/15 hover:border-black/40'
-                      }`}>
-                      {formatTimeBDT(slot)}
-                    </button>
-                  )
-                })}
-              </div>
-            )}
-          </div>
-        )}
-
-        {/* Summary */}
-        {hours > 0 && (
-          <div className="p-4 bg-paper2 rounded-2xl">
-            <div className="flex justify-between text-sm mb-2">
-              <span className="text-muted">৳{parseFloat(spot.hourly_price).toFixed(0)} × {hours.toFixed(1)}h</span>
-              <span className="font-mono font-bold">৳{total}</span>
-            </div>
-            <div className="flex justify-between font-bold pt-2 border-t border-black/10">
-              <span>Total</span>
-              <span className="font-mono">৳{total}</span>
-            </div>
-          </div>
-        )}
-
-        <button type="submit" disabled={submitting || !startSlot || !endSlot}
-          className="w-full py-4 bg-ink text-paper rounded-full font-semibold hover:bg-ink/90 disabled:opacity-50 transition-colors">
-          {submitting ? 'Requesting…' : hours > 0 ? `Request booking · ৳${total}` : 'Select times above'}
-        </button>
       </form>
-    </div>
+    </Page>
   )
 }

@@ -7,12 +7,12 @@ import MobileHeader from '../../components/UI/MobileMenu.jsx'
 const NAV = [
   { to: '/admin',              label: 'Dashboard', short: 'Home', end: true },
   { to: '/admin/users',        label: 'Users' },
-  { to: '/admin/spots',        label: 'Spots' },
+  { to: '/admin/spots',        label: 'Spaces' },
   { to: '/admin/reviews',      label: 'Reviews' },
-  { to: '/admin/kyc-requests', label: 'KYC requests', short: 'KYC' },
+  { to: '/admin/kyc-requests', label: 'ID requests', short: 'IDs' },
 ]
 
-const DRAWER_LINKS = [{ to: '/', label: 'Back to site' }]
+const DRAWER_LINKS = [{ to: '/admin/kyc', label: 'Verified ID list' }, { to: '/', label: 'Back to site' }]
 
 export default function AdminLayout() {
   const { user, loading, logout } = useAuth()
@@ -48,6 +48,7 @@ export default function AdminLayout() {
           ))}
         </nav>
         <div className="px-3 py-4 border-t border-white/10">
+          <NavLink to="/admin/kyc" className={quiet}>Verified ID list</NavLink>
           <NavLink to="/" className={quiet}>Back to site</NavLink>
           <button type="button" onClick={() => { logout(); navigate('/') }} className={quiet}>Sign out</button>
         </div>

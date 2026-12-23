@@ -6,14 +6,14 @@ import MobileHeader from '../../components/UI/MobileMenu.jsx'
 
 const MOBILE_NAV = [
   { to: '/host/dashboard',  label: 'Home' },
-  { to: '/host/spots',      label: 'Spots' },
+  { to: '/host/spots',      label: 'Spaces' },
   { to: '/host/bookings',   label: 'Bookings' },
   { to: '/host/earnings',   label: 'Earnings' },
 ]
 
 const SIDEBAR_LINKS = [
   { to: '/host/dashboard',     label: 'Dashboard' },
-  { to: '/host/spots',         label: 'My spots' },
+  { to: '/host/spots',         label: 'My spaces' },
   { to: '/host/bookings',      label: 'Bookings' },
   { to: '/host/earnings',      label: 'Earnings' },
   { to: '/host/notifications', label: 'Notifications' },
@@ -58,11 +58,16 @@ function HostSidebar() {
 
 export default function HostLayout() {
   const { user, loading } = useAuth()
-  const { key } = useLocation()
+  const { key, pathname } = useLocation()
 
   if (loading) return <Loader />
   if (!user) return <Navigate to="/login" replace />
   if (user.role !== 'host') return <Navigate to={`/${user.role}/dashboard`} replace />
+  // Without an approved ID only notifications open: that's where the reason for a rejection is.
+  if (user.kyc_status !== 'approved' && pathname !== '/host/notifications') {
+    return <Navigate to={user.kyc_status === 'rejected' ? '/kyc-rejected' : user.nid ? '/kyc-pending' : '/kyc-complete'} replace />
+  }
+  if (!user.onboarded && pathname === '/host/dashboard') return <Navigate to="/host/welcome" replace />
 
   return (
     <div className="flex min-h-screen bg-paper">
