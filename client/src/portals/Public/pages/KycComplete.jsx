@@ -2,12 +2,20 @@ import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import axios from 'axios'
 import { useAuth, API } from '../../../context/AuthContext.jsx'
+import Button from '../../../components/UI/Button.jsx'
+import Field, { FormError } from '../../../components/UI/Field.jsx'
+import { RoleToggle } from '../components/AuthParts.jsx'
 
 export default function KycComplete() {
   const { user, login } = useAuth()
   const navigate = useNavigate()
 
-  const [form, setForm] = useState({ role: 'driver', nid: '', license_plate: '' })
+  // Resubmitting starts from what was sent before, so only the mistake needs fixing.
+  const [form, setForm] = useState({
+    role: user?.role === 'host' ? 'host' : 'driver',
+    nid: user?.nid || '',
+    license_plate: user?.license_plate || '',
+  })
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(false)
 
@@ -26,60 +34,30 @@ export default function KycComplete() {
       login(data.token, data.user)
       navigate('/kyc-pending')
     } catch (err) {
-      setError(err.response?.data?.message || 'Verification failed')
+      setError(err.response?.data?.message || 'Couldn’t send your details. Check your connection and try again.')
     } finally {
       setLoading(false)
     }
   }
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-paper px-4 py-12">
-      <div className="w-full max-w-md">
-        <div className="font-mono text-xs text-muted tracking-widest mb-3">ONE MORE STEP</div>
-        <h1 className="text-4xl font-bold tracking-tight mb-2">Verify your identity.</h1>
-        <p className="text-sm text-muted mb-8 leading-relaxed">
-          {user?.name ? `Hi ${user.name.split(' ')[0]} — ` : ''}Google sign-in requires a quick KYC check before you can use ParkShare.
-        </p>
+    <div className="max-w-md mx-auto px-4 py-10 md:py-16">
+      <h1 className="text-[32px] leading-9 md:text-[40px] md:leading-[44px] font-bold tracking-tight mb-3">Verify your identity</h1>
+      <p className="text-muted mb-8 leading-relaxed">
+        Drivers park at people’s homes, so we check everyone’s ID. Our team reviews your details before you can book or host.
+      </p>
 
-        {error && <div className="mb-4 p-3 bg-red-50 text-red-700 rounded-xl text-sm">{error}</div>}
+      <FormError>{error}</FormError>
+      <RoleToggle value={form.role} onChange={role => set('role', role)} />
 
-        {/* Role toggle */}
-        <div className="flex gap-1 bg-paper2 rounded-xl p-1 mb-6">
-          {['driver', 'host'].map(r => (
-            <button key={r} type="button" onClick={() => set('role', r)}
-              className={`flex-1 py-2.5 rounded-[10px] text-sm font-semibold transition-all capitalize ${form.role === r ? 'bg-white text-ink shadow-sm' : 'text-muted hover:text-ink'}`}>
-              {r === 'driver' ? '🚗 I need parking' : '🏠 I have a driveway'}
-            </button>
-          ))}
-        </div>
-
-        <form onSubmit={handleSubmit} className="flex flex-col gap-4">
-          <div>
-            <label className="font-mono text-[11px] text-muted tracking-wider">NATIONAL ID (NID)</label>
-            <input type="text" required value={form.nid} onChange={e => set('nid', e.target.value)}
-              className="mt-1.5 w-full px-4 py-3.5 bg-white border border-black/10 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-ink/20"
-              placeholder="e.g. 1234567890" />
-          </div>
-
-          {form.role === 'driver' && (
-            <div>
-              <label className="font-mono text-[11px] text-muted tracking-wider">LICENSE PLATE</label>
-              <input type="text" required value={form.license_plate} onChange={e => set('license_plate', e.target.value.toUpperCase())}
-                className="mt-1.5 w-full px-4 py-3.5 bg-white border border-black/10 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-ink/20 font-mono tracking-widest"
-                placeholder="e.g. DHK-1234" />
-            </div>
-          )}
-
-          <p className="text-[11px] text-muted leading-relaxed">
-            Your details will be reviewed by our team. You'll be notified once your KYC is approved.
-          </p>
-
-          <button type="submit" disabled={loading}
-            className="w-full py-3.5 bg-ink text-paper rounded-full font-semibold text-sm hover:bg-ink/90 disabled:opacity-50 transition-colors mt-2">
-            {loading ? 'Verifying…' : 'Complete sign-up →'}
-          </button>
-        </form>
-      </div>
+      <form onSubmit={handleSubmit} className="flex flex-col gap-5">
+        <Field label="National ID number" required value={form.nid} onChange={e => set('nid', e.target.value)} />
+        {form.role === 'driver' && (
+          <Field label="Licence plate" required placeholder="DHK-1234" className="font-mono"
+            value={form.license_plate} onChange={e => set('license_plate', e.target.value.toUpperCase())} />
+        )}
+        <Button type="submit" disabled={loading} fullWidth>{loading ? 'Sending…' : 'Send for review'}</Button>
+      </form>
     </div>
   )
 }

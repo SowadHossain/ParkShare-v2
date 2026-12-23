@@ -1,164 +1,113 @@
-import { Link, useNavigate } from 'react-router-dom'
+import { Link } from 'react-router-dom'
 import { useAuth } from '../../../context/AuthContext.jsx'
+import Button from '../../../components/UI/Button.jsx'
+import Logo from '../../../components/UI/Logo.jsx'
 
-const stats = [
-  ['412', 'active spots'],
-  ['৳280', 'avg / hour'],
-  ['4.8 ★', 'host rating'],
+const STEPS = [
+  ['Find a space', 'See driveways near where you’re going, with the hourly price on the map.'],
+  ['Request your hours', 'Pick a start and end time. You see the total before you ask.'],
+  ['Pay and park', 'Once the host approves, pay by card. Then the space is yours.'],
 ]
 
-const steps = [
-  { n: '01', t: 'Search the map', s: 'See real driveways near your destination. Filter by price, size, and coverage.' },
-  { n: '02', t: 'Pick your time', s: 'Choose start and end. We calculate the total upfront — no surprises.' },
-  { n: '03', t: 'Park & go', s: 'Pay with Stripe. Get access instructions. Your spot is reserved.' },
+const HOST_FACTS = [
+  ['You set the hours', 'Open your driveway only when it’s free.'],
+  ['You approve each driver', 'See who’s asking and when before you accept.'],
+  ['You keep 85%', 'Listing is free. ParkShare takes 15% of each booking.'],
 ]
 
-const hostStats = [
-  ['~৳18,000', '/mo avg'],
-  ['9 AM – 5 PM', 'typical window'],
-  ['~14', 'bookings/mo'],
-  ['3–5 min', 'to list'],
+const PINS = [
+  { left: '16%', top: '22%', price: 300 },
+  { left: '70%', top: '15%', price: 400 },
+  { left: '42%', top: '46%', price: 200, selected: true },
+  { left: '76%', top: '56%', price: 500 },
+  { left: '20%', top: '74%', price: 250 },
 ]
+
+// Illustration only: the prices are examples, not live listings.
+function MapArt() {
+  return (
+    <div aria-hidden="true" className="relative h-72 md:h-[480px] rounded-panel overflow-hidden bg-paper2 text-ink">
+      <svg className="absolute inset-0 w-full h-full" viewBox="0 0 600 480" preserveAspectRatio="xMidYMid slice" fill="none">
+        <g stroke="#F6F4EE">
+          <path d="M-20 200 Q200 180 320 250 T620 300" strokeWidth="34" />
+          <path d="M170 -20 Q220 190 280 330 T390 500" strokeWidth="26" />
+          <path d="M-20 390 L620 60M470 -20 L560 500" strokeWidth="12" />
+        </g>
+        <path d="M-20 200 Q200 180 320 250 T620 300" stroke="#0E0E0C" strokeOpacity=".3" strokeWidth="2" strokeDasharray="10 14" />
+      </svg>
+      {PINS.map(({ left, top, price, selected }) => (
+        <div key={left} style={{ left, top }}
+          className={`absolute -translate-x-1/2 px-3 py-1.5 rounded-control border-ink font-mono text-sm font-bold ${selected ? 'bg-lime border-[3px]' : 'bg-white border'}`}>
+          ৳{price}
+        </div>
+      ))}
+    </div>
+  )
+}
 
 export default function Home() {
-  const { user, logout } = useAuth()
-  const navigate = useNavigate()
-
-  const handleLogout = () => {
-    logout()
-    navigate('/')
-  }
+  const { user } = useAuth()
 
   return (
-    <div className="bg-ink text-paper min-h-screen">
-      {/* Hero */}
-      <section className="px-8 md:px-14 pt-16 pb-12 grid md:grid-cols-2 gap-12 items-center">
+    <>
+      <section className="bg-ink text-paper px-4 md:px-14 py-12 md:py-20 grid md:grid-cols-2 gap-12 items-center">
         <div>
-          <div className="font-mono text-xs text-lime tracking-widest mb-4">● LIVE IN DHAKA · GULSHAN · BANANI · DHANMONDI</div>
-          <h1 className="text-5xl md:text-7xl font-bold leading-[0.98] tracking-[-0.04em]">
-            Park in someone's<br />
-            <span className="text-lime">driveway.</span> By<br />
-            the hour. For less.
-          </h1>
-          <p className="text-paper/65 text-lg mt-5 leading-relaxed max-w-lg">
-            ParkShare is a residential driveway marketplace. Find unused space near you, book in 30 seconds, and pay only for the time you need.
+          <h1 className="text-5xl lg:text-7xl font-bold leading-none tracking-[-0.04em]">Park in someone’s driveway. By the hour.</h1>
+          <p className="text-paper/70 text-lg mt-6 leading-relaxed max-w-lg">
+            Book unused driveways across Dhaka. See the price before you ask, and pay only for the hours you need.
           </p>
-          <div className="mt-8 flex flex-wrap gap-3 items-center">
+          <div className="mt-8 flex flex-wrap gap-3">
             {user ? (
-              <>
-                <button onClick={() => navigate(`/${user.role}/dashboard`)} className="px-6 py-3.5 bg-lime text-ink rounded-full font-semibold hover:opacity-90 transition-opacity">
-                  Go to dashboard →
-                </button>
-                <button onClick={handleLogout} className="px-6 py-3.5 border border-paper/20 text-paper rounded-full font-medium hover:border-paper/40 transition-colors">
-                  Sign out
-                </button>
-              </>
+              <Button to={`/${user.role}/dashboard`}>Go to your dashboard</Button>
             ) : (
               <>
-                <Link to="/register?role=driver" className="px-6 py-3.5 bg-lime text-ink rounded-full font-semibold hover:opacity-90 transition-opacity">
-                  Find parking →
-                </Link>
-                <Link to="/register?role=host" className="px-6 py-3.5 border border-paper/20 text-paper rounded-full font-medium hover:border-paper/40 transition-colors">
-                  I have a driveway
-                </Link>
+                <Button to="/register?role=driver">Find parking</Button>
+                <Button to="/register?role=host" variant="outline">List your driveway</Button>
               </>
             )}
           </div>
-          <div className="mt-10 flex gap-10">
-            {stats.map(([v, l]) => (
-              <div key={l}>
-                <div className="font-mono text-3xl font-bold">{v}</div>
-                <div className="font-mono text-[11px] text-paper/50 uppercase tracking-wider mt-1">{l}</div>
-              </div>
-            ))}
-          </div>
         </div>
-
-        {/* Map visual */}
-        <div className="relative h-96 md:h-[520px] rounded-2xl overflow-hidden"
-          style={{ background: 'linear-gradient(135deg, #2B3826 0%, #6E8050 60%, #B8C098 100%)' }}>
-          <div className="absolute inset-0" style={{ background: 'repeating-linear-gradient(135deg, rgba(255,255,255,0.03) 0 28px, rgba(0,0,0,0.05) 28px 56px)' }} />
-          <svg className="absolute inset-0 w-full h-full" viewBox="0 0 600 520" preserveAspectRatio="none">
-            <path d="M-20 220 Q200 200 320 280 T620 320" stroke="rgba(246,244,238,0.18)" strokeWidth="32" fill="none" />
-            <path d="M-20 220 Q200 200 320 280 T620 320" stroke="rgba(246,244,238,0.4)" strokeWidth="2" strokeDasharray="10 14" fill="none" />
-            <path d="M180 -20 Q220 200 280 360 T380 540" stroke="rgba(246,244,238,0.18)" strokeWidth="28" fill="none" />
-          </svg>
-          {[{ l: 110, t: 130, p: '৳300' }, { l: 290, t: 80, p: '৳400' }, { l: 230, t: 250, p: '৳200', hi: true }, { l: 410, t: 190, p: '৳500' }, { l: 380, t: 360, p: '৳300' }, { l: 150, t: 400, p: '৳200' }].map((pin, i) => (
-            <div key={i} style={{ position: 'absolute', left: pin.l, top: pin.t }} className={`px-3 py-1.5 rounded-full text-sm font-mono font-bold shadow-lg ${pin.hi ? 'bg-lime text-ink ring-2 ring-ink' : 'bg-paper text-ink'}`}>
-              {pin.p}
-            </div>
-          ))}
-          <div className="absolute" style={{ left: 252, top: 192, width: 26, height: 26, borderRadius: '50%', background: '#C8FF3D', border: '4px solid #0E0E0C', boxShadow: '0 0 0 8px rgba(200,255,61,0.3)' }} />
-          {/* floating card */}
-          <div className="absolute right-0 bottom-6 w-64 bg-paper text-ink rounded-2xl p-4 shadow-2xl mr-4">
-            <div className="flex gap-3 items-center">
-              <div className="w-12 h-12 rounded-xl flex-shrink-0" style={{ background: 'linear-gradient(135deg,#5C6B4E,#B8C098)' }} />
-              <div className="flex-1 min-w-0">
-                <div className="text-sm font-semibold truncate">Cozy driveway</div>
-                <div className="text-xs text-muted mt-0.5">★ 4.9 · 230m away</div>
-              </div>
-              <div className="text-right">
-                <div className="font-mono text-lg font-bold">৳300</div>
-                <div className="text-[10px] text-muted">/hr</div>
-              </div>
-            </div>
-            <div className="mt-3 py-2.5 bg-ink text-paper rounded-full text-sm font-semibold text-center">Book now</div>
-          </div>
-        </div>
+        <MapArt />
       </section>
 
-      {/* How it works */}
-      <section className="px-8 md:px-14 py-20 bg-[#08080A]">
-        <div className="font-mono text-xs text-lime tracking-widest mb-3">HOW IT WORKS</div>
-        <h2 className="text-4xl md:text-5xl font-bold tracking-tight">Three steps. About a minute.</h2>
-        <div className="mt-10 grid md:grid-cols-3 gap-4">
-          {steps.map(s => (
-            <div key={s.n} className="p-6 rounded-2xl border border-white/6 bg-white/4">
-              <div className="font-mono text-5xl font-bold text-lime tracking-tight">{s.n}</div>
-              <div className="text-xl font-semibold mt-3">{s.t}</div>
-              <div className="text-sm text-paper/55 mt-2 leading-relaxed">{s.s}</div>
-            </div>
+      <section className="px-4 md:px-14 py-16 md:py-24">
+        <h2 className="text-4xl md:text-5xl font-bold tracking-tight">From search to parked</h2>
+        <ol className="mt-10 grid md:grid-cols-3 gap-8">
+          {STEPS.map(([title, detail], i) => (
+            <li key={title} className="border-t border-ink pt-5">
+              <span aria-hidden="true" className="font-mono font-bold">{i + 1}</span>
+              <h3 className="mt-6 text-2xl font-bold tracking-tight">{title}</h3>
+              <p className="mt-2 text-muted leading-relaxed">{detail}</p>
+            </li>
           ))}
-        </div>
+        </ol>
       </section>
 
-      {/* For hosts */}
-      <section className="px-8 md:px-14 py-20 bg-lime text-ink flex flex-col md:flex-row items-start md:items-center justify-between gap-12">
-        <div className="flex-1">
-          <div className="font-mono text-xs tracking-widest mb-3">● FOR HOSTS</div>
-          <h2 className="text-4xl md:text-5xl font-bold leading-tight tracking-tight">Make your driveway<br />pay rent too.</h2>
-          <div className="mt-6 flex flex-wrap gap-4 items-center">
-            {user ? (
-              <button onClick={() => navigate(`/host/${user.role === 'host' ? 'dashboard' : 'welcome'}`)} className="px-6 py-3.5 bg-ink text-paper rounded-full font-semibold hover:bg-ink/90 transition-colors">
-                {user.role === 'host' ? 'Go to host dashboard →' : 'Switch to host →'}
-              </button>
-            ) : (
-              <Link to="/register?role=host" className="px-6 py-3.5 bg-ink text-paper rounded-full font-semibold hover:bg-ink/90 transition-colors">
-                List your driveway →
-              </Link>
-            )}
-            <span className="text-sm font-medium opacity-70">Free to list. 15% platform fee.</span>
-          </div>
+      <section className="bg-lime px-4 md:px-14 py-16 md:py-24 grid md:grid-cols-2 gap-12">
+        <div>
+          <h2 className="text-4xl md:text-6xl font-bold leading-[1.02] tracking-tight">Make your driveway pay rent too.</h2>
+          {(!user || user.role === 'host') && (
+            <Button to={user ? '/host/spots/new/location' : '/register?role=host'} variant="dark" className="mt-8">List your driveway</Button>
+          )}
         </div>
-        <div className="grid grid-cols-2 gap-3">
-          {hostStats.map(([v, l]) => (
-            <div key={l} className="p-4 bg-ink text-paper rounded-2xl">
-              <div className="font-mono text-xl font-bold">{v}</div>
-              <div className="font-mono text-[10px] text-paper/55 uppercase tracking-wider mt-1.5">{l}</div>
+        <dl>
+          {HOST_FACTS.map(([title, detail]) => (
+            <div key={title} className="border-t border-ink py-5">
+              <dt className="text-xl font-bold">{title}</dt>
+              <dd className="mt-1">{detail}</dd>
             </div>
           ))}
-        </div>
+        </dl>
       </section>
 
-      {/* Footer */}
-      <footer className="px-8 md:px-14 py-10 bg-[#08080A] flex flex-col md:flex-row items-center justify-between gap-4">
-        <div className="font-mono text-xs text-paper/50">© 2026 PARKSHARE · NSU CSE482 · GROUP 05</div>
-        <div className="flex gap-6 text-sm text-paper/50">
-          <span className="hover:text-paper/80 cursor-pointer">Privacy</span>
-          <span className="hover:text-paper/80 cursor-pointer">Terms</span>
-          <span className="hover:text-paper/80 cursor-pointer">Help</span>
-        </div>
+      <footer className="bg-ink text-paper px-4 md:px-14 py-10 flex flex-col md:flex-row md:items-center justify-between gap-6">
+        <Logo reverse />
+        <nav aria-label="Footer" className="flex gap-6 text-sm">
+          <Link to="/how-it-works" className="min-h-[44px] flex items-center text-paper/70 hover:text-paper">How it works</Link>
+          <Link to="/about" className="min-h-[44px] flex items-center text-paper/70 hover:text-paper">About</Link>
+        </nav>
+        <p className="text-sm text-paper/70">© 2026 ParkShare. NSU CSE482, Group 05.</p>
       </footer>
-    </div>
+    </>
   )
 }
