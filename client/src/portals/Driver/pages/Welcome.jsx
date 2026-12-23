@@ -18,11 +18,7 @@ export default function DriverWelcome() {
   return (
     <div className="min-h-[calc(100vh-65px)] flex items-center justify-center px-6">
       <div className="max-w-md text-center">
-        <div className="w-20 h-20 bg-lime rounded-3xl flex items-center justify-center mx-auto mb-8">
-          <svg width="40" height="40" viewBox="0 0 18 18" fill="none">
-            <path d="M4 14V4h5.5a3 3 0 010 6H7" stroke="#0E0E0C" strokeWidth="2.4" strokeLinecap="round" />
-          </svg>
-        </div>
+        <img src="/favicon.svg" alt="" className="w-20 h-20 mx-auto mb-8" />
         <div className="font-mono text-xs text-muted tracking-widest mb-3">WELCOME TO PARKSHARE</div>
         <h1 className="text-4xl font-bold tracking-tight mb-4">
           Hey {user?.name?.split(' ')[0] || 'there'}! 👋

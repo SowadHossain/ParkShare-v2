@@ -1,18 +1,26 @@
-const styles = {
-  pending:   'bg-yellow-100 text-yellow-800',
-  approved:  'bg-lime/60 text-ink',
-  rejected:  'bg-red-100 text-red-700',
-  paid:      'bg-lime/40 text-ink',
-  active:    'bg-blue-100 text-blue-800',
-  completed: 'bg-paper2 text-muted',
-  cancelled: 'bg-red-100 text-red-700',
-  refunded:  'bg-orange-100 text-orange-700',
+const OK = 'bg-success/10 text-success'
+const WAIT = 'bg-warning/10 text-warning'
+const BAD = 'bg-danger/10 text-danger'
+const NEUTRAL = 'bg-paper2 text-ink'
+
+// Approval and payment are separate steps, so "approved" never reads as confirmed.
+const STATUS = {
+  pending:   ['◷', 'Awaiting approval', WAIT],
+  approved:  ['◷', 'Approved, unpaid', WAIT],
+  paid:      ['✓', 'Paid', OK],
+  active:    ['●', 'Active now', OK],
+  completed: ['✓', 'Completed', NEUTRAL],
+  rejected:  ['!', 'Declined', BAD],
+  cancelled: ['×', 'Cancelled', BAD],
+  refunded:  ['↩', 'Refunded', NEUTRAL],
 }
 
 export default function StatusBadge({ status }) {
+  const [icon, label, style] = STATUS[status] || ['•', status, NEUTRAL]
   return (
-    <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-mono font-semibold uppercase tracking-wider ${styles[status] || 'bg-paper2 text-muted'}`}>
-      {status}
+    <span className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold whitespace-nowrap ${style}`}>
+      <span aria-hidden="true">{icon}</span>
+      {label}
     </span>
   )
 }

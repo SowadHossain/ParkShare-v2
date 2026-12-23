@@ -1,4 +1,4 @@
-import { GoogleMap, Marker, InfoWindow } from '@react-google-maps/api'
+import { GoogleMap, MarkerF, InfoWindowF } from '@react-google-maps/api'
 import { useState, useRef, useCallback } from 'react'
 import { useNavigate } from 'react-router-dom'
 
@@ -7,9 +7,11 @@ const MAP_STYLE = [
   { featureType: 'road', stylers: [{ lightness: 20 }] },
 ]
 
-export default function MapView({ spots = [], center, onCenterChange, isLoaded }) {
+export default function MapView({ spots = [], center, onCenterChange, isLoaded, loadError, selectedId, onSelect }) {
   const navigate = useNavigate()
-  const [selected, setSelected] = useState(null)
+  // Hovering a card highlights its marker without opening the popup, which would pan the map.
+  const [openId, setOpenId] = useState(null)
+  const openSpot = openId === selectedId ? spots.find(s => s.id === openId) : null
   const mapRef = useRef(null)
 
   const onLoad = useCallback(map => { mapRef.current = map }, [])
@@ -21,10 +23,10 @@ export default function MapView({ spots = [], center, onCenterChange, isLoaded }
 
   const mapCenter = center || { lat: 23.7937, lng: 90.4066 }
 
-  if (!isLoaded) {
+  if (loadError || !isLoaded) {
     return (
-      <div className="w-full h-full flex items-center justify-center bg-paper2">
-        <div className="font-mono text-xs text-muted">Loading map…</div>
+      <div role="status" className="w-full h-full flex items-center justify-center bg-paper2 px-6 text-center text-sm text-muted">
+        {loadError ? 'Couldn’t load the map. You can still book from the list.' : 'Loading map…'}
       </div>
     )
   }
@@ -46,46 +48,46 @@ export default function MapView({ spots = [], center, onCenterChange, isLoaded }
       onDragEnd={handleDragEnd}
     >
       {spots.map(spot => (
-        <Marker
+        <MarkerF
           key={spot.id}
           position={{ lat: parseFloat(spot.latitude), lng: parseFloat(spot.longitude) }}
-          onClick={() => setSelected(spot)}
+          title={spot.title}
+          zIndex={spot.id === selectedId ? 1 : 0}
+          onClick={() => { onSelect(spot.id); setOpenId(spot.id) }}
           label={{
             text: `৳${parseFloat(spot.hourly_price).toFixed(0)}`,
             color: '#0E0E0C',
-            fontSize: '12px',
+            fontSize: '14px',
             fontWeight: '700',
-            fontFamily: 'JetBrains Mono',
+            fontFamily: '"JetBrains Mono", "Noto Sans Bengali", monospace',
           }}
           icon={{
-            path: 'M-20,0a20,20 0 1,0 40,0a20,20 0 1,0 -40,0',
-            fillColor: spot === selected ? '#C8FF3D' : '#FFFFFF',
+            path: 'M-16,-16h32a10,10 0 0 1 10,10v12a10,10 0 0 1 -10,10h-32a10,10 0 0 1 -10,-10v-12a10,10 0 0 1 10,-10z',
+            fillColor: spot.id === selectedId ? '#C8FF3D' : '#FFFFFF',
             fillOpacity: 1,
             strokeColor: '#0E0E0C',
-            strokeWeight: 2,
+            strokeWeight: spot.id === selectedId ? 3 : 1.5,
             scale: 1,
           }}
         />
       ))}
-      {selected && (
-        <InfoWindow
-          position={{ lat: parseFloat(selected.latitude), lng: parseFloat(selected.longitude) }}
-          onCloseClick={() => setSelected(null)}
+      {openSpot && (
+        <InfoWindowF
+          position={{ lat: parseFloat(openSpot.latitude), lng: parseFloat(openSpot.longitude) }}
+          options={{ pixelOffset: new window.google.maps.Size(0, -14) }}
+          onCloseClick={() => setOpenId(null)}
         >
-          <div style={{ fontFamily: 'DM Sans, sans-serif', minWidth: 180 }}>
-            <div style={{ fontWeight: 700, fontSize: 13 }}>{selected.title}</div>
-            <div style={{ fontSize: 11, color: '#8A8275', marginTop: 2 }}>{selected.address}</div>
-            <div style={{ fontFamily: 'JetBrains Mono', fontSize: 16, fontWeight: 700, marginTop: 6 }}>
-              ৳{parseFloat(selected.hourly_price).toFixed(0)}/hr
-            </div>
-            <div style={{ fontSize: 11, color: '#8A8275', marginTop: 2 }}>★ {parseFloat(selected.avg_rating || 0).toFixed(1)}</div>
-            <button
-              onClick={() => navigate(`/driver/spots/${selected.id}`)}
-              style={{ marginTop: 8, width: '100%', padding: '6px', background: '#0E0E0C', color: '#F6F4EE', borderRadius: 8, fontSize: 12, fontWeight: 600, border: 'none', cursor: 'pointer' }}>
-              View details →
+          <div className="font-sans text-ink min-w-[180px]">
+            <div className="text-sm font-bold">{openSpot.title}</div>
+            <div className="text-xs text-muted mt-0.5">{openSpot.address}</div>
+            <div className="font-mono text-base font-bold mt-1.5">৳{parseFloat(openSpot.hourly_price).toFixed(0)}/hr</div>
+            <button type="button"
+              onClick={() => navigate(`/driver/spots/${openSpot.id}`)}
+              className="mt-2 w-full min-h-[44px] bg-lime border border-ink rounded-control text-sm font-semibold">
+              View space
             </button>
           </div>
-        </InfoWindow>
+        </InfoWindowF>
       )}
     </GoogleMap>
   )

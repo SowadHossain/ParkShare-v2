@@ -1,52 +1,51 @@
+import { useId } from 'react'
+
+function Choice({ active, onClick, className = '', children }) {
+  return (
+    <button type="button" aria-pressed={active} onClick={onClick}
+      className={`min-h-[44px] px-3 rounded-control text-sm font-semibold border transition-colors ${
+        active ? 'bg-ink text-paper border-ink' : 'bg-white text-ink border-ink/50 hover:border-ink'
+      } ${className}`}>
+      {children}
+    </button>
+  )
+}
+
+const SIZES = [['', 'Any'], ['sedan', 'Sedan'], ['suv', 'SUV'], ['van', 'Van'], ['truck', 'Truck']]
+
 export default function FilterPanel({ filters, onChange }) {
+  const id = useId() // mounted twice: phone and desktop layouts
   const set = (key, val) => onChange({ ...filters, [key]: val })
+  const price = filters.maxPrice >= 1000 ? '৳1000+' : `৳${filters.maxPrice}`
 
   return (
-    <div className="flex flex-col gap-5">
+    <div className="flex flex-col gap-6">
       <div>
-        <label className="font-mono text-[11px] text-muted tracking-wider block mb-2">MAX PRICE / HR</label>
-        <div className="font-mono text-2xl font-bold">
-          {filters.maxPrice >= 1000 ? '৳1000+' : `৳${filters.maxPrice}`}
-        </div>
-        <input type="range" min={100} max={1000} step={50}
+        <label htmlFor={id} className="text-sm font-semibold block mb-1">Maximum price per hour</label>
+        <div className="font-mono text-xl font-bold">{price}</div>
+        <input id={id} type="range" min={100} max={1000} step={50}
           value={filters.maxPrice}
+          aria-valuetext={price}
           onChange={e => set('maxPrice', parseInt(e.target.value))}
-          className="w-full mt-2 accent-ink" />
-        <div className="flex justify-between font-mono text-[10px] text-muted mt-1">
-          <span>৳100</span><span>৳1000+</span>
-        </div>
+          className="w-full h-11 accent-ink" />
       </div>
 
-      <div>
-        <label className="font-mono text-[11px] text-muted tracking-wider block mb-2">VEHICLE SIZE</label>
+      <div role="group" aria-labelledby={`${id}-size`}>
+        <div id={`${id}-size`} className="text-sm font-semibold mb-2">Vehicle size</div>
         <div className="flex flex-wrap gap-2">
-          {['any', 'sedan', 'suv', 'van', 'truck'].map(v => (
-            <button key={v} type="button"
-              onClick={() => set('vehicleSize', v === 'any' ? '' : v)}
-              className={`px-3 py-1.5 rounded-full text-xs font-semibold border transition-all capitalize ${
-                (filters.vehicleSize === v || (!filters.vehicleSize && v === 'any'))
-                  ? 'bg-ink text-paper border-ink'
-                  : 'bg-white text-ink border-black/10 hover:border-black/30'
-              }`}>
-              {v}
-            </button>
+          {SIZES.map(([value, label]) => (
+            <Choice key={label} active={filters.vehicleSize === value} onClick={() => set('vehicleSize', value)}>{label}</Choice>
           ))}
         </div>
       </div>
 
-      <div>
-        <label className="font-mono text-[11px] text-muted tracking-wider block mb-2">MIN RATING</label>
-        <div className="flex gap-2">
+      <div role="group" aria-labelledby={`${id}-rating`}>
+        <div id={`${id}-rating`} className="text-sm font-semibold mb-2">Minimum rating</div>
+        <div className="grid grid-cols-2 gap-2">
           {[0, 3, 4, 5].map(r => (
-            <button key={r} type="button"
-              onClick={() => set('minRating', r)}
-              className={`flex-1 py-2 rounded-xl text-xs font-semibold border transition-all ${
-                filters.minRating === r
-                  ? 'bg-ink text-paper border-ink'
-                  : 'bg-white text-ink border-black/10 hover:border-black/30'
-              }`}>
-              {r === 0 ? 'Any' : `${r}★+`}
-            </button>
+            <Choice key={r} active={filters.minRating === r} onClick={() => set('minRating', r)}>
+              {r === 0 ? 'Any' : r === 5 ? '★ 5' : `★ ${r}+`}
+            </Choice>
           ))}
         </div>
       </div>

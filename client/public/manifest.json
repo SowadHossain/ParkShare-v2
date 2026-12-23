@@ -8,6 +8,7 @@
   "theme_color": "#0E0E0C",
   "orientation": "portrait-primary",
   "icons": [
-    { "src": "/favicon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }
+    { "src": "/favicon.svg", "sizes": "any", "type": "image/svg+xml" },
+    { "src": "/app-icon.png", "sizes": "1024x1024", "type": "image/png" }
   ]
 }
