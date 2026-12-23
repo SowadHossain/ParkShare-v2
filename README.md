@@ -1,103 +1,94 @@
 <div align="center">
 
-<br/>
+<img src="design/brand/board.png" alt="ParkShare brand board: logo, colours, type and signage" width="100%">
 
-```
-██████╗  █████╗ ██████╗ ██╗  ██╗███████╗██╗  ██╗ █████╗ ██████╗ ███████╗
-██╔══██╗██╔══██╗██╔══██╗██║ ██╔╝██╔════╝██║  ██║██╔══██╗██╔══██╗██╔════╝
-██████╔╝███████║██████╔╝█████╔╝ ███████╗███████║███████║██████╔╝█████╗  
-██╔═══╝ ██╔══██║██╔══██╗██╔═██╗ ╚════██║██╔══██║██╔══██║██╔══██╗██╔══╝  
-██║     ██║  ██║██║  ██║██║  ██╗███████║██║  ██║██║  ██║██║  ██║███████╗
-╚═╝     ╚═╝  ╚═╝╚═╝  ╚═╝╚═╝  ╚═╝╚══════╝╚═╝  ╚═╝╚═╝  ╚═╝╚═╝  ╚═╝╚══════╝
-```
+# Park in someone's driveway. By the hour.
 
-### **Park in someone's driveway. By the hour. For less.**
+**ParkShare** is a parking marketplace for Dhaka. Drivers book an unused driveway near where they're going; homeowners earn from space that would sit empty.
 
-A peer-to-peer residential parking marketplace for Dhaka, Bangladesh.
+[![Live](https://img.shields.io/badge/LIVE-parkshare.sowadh.me-C8FF3D?style=for-the-badge&labelColor=0E0E0C)](https://parkshare.sowadh.me)
+![React](https://img.shields.io/badge/React-18-C8FF3D?style=for-the-badge&labelColor=0E0E0C)
+![Express](https://img.shields.io/badge/Node-Express-C8FF3D?style=for-the-badge&labelColor=0E0E0C)
+![Supabase](https://img.shields.io/badge/Supabase-Postgres-C8FF3D?style=for-the-badge&labelColor=0E0E0C)
 
 <br/>
 
-[![Live](https://img.shields.io/badge/LIVE-%E2%97%8F%20parkshare.sowadh.me-C8FF3D?style=for-the-badge&labelColor=0E0E0C&color=C8FF3D)](https://parkshare.sowadh.me)
-&nbsp;
-[![React](https://img.shields.io/badge/React-18-61DAFB?style=for-the-badge&logo=react&logoColor=61DAFB&labelColor=0E0E0C)](https://react.dev)
-&nbsp;
-[![Node.js](https://img.shields.io/badge/Node.js-Express-339933?style=for-the-badge&logo=node.js&logoColor=339933&labelColor=0E0E0C)](https://nodejs.org)
-&nbsp;
-[![Supabase](https://img.shields.io/badge/Supabase-PostgreSQL-3ECF8E?style=for-the-badge&logo=supabase&logoColor=3ECF8E&labelColor=0E0E0C)](https://supabase.com)
-&nbsp;
-[![Stripe](https://img.shields.io/badge/Stripe-Payments-635BFF?style=for-the-badge&logo=stripe&logoColor=635BFF&labelColor=0E0E0C)](https://stripe.com)
-
-<br/>
+<img src="design/screenshots/home.png" alt="ParkShare home page" width="100%">
 
 </div>
 
 ---
 
-## Overview
+## Why ParkShare
 
-ParkShare connects **drivers** who need hourly parking with **homeowners** who have unused driveways. Built for Dhaka — Gulshan, Banani, Dhanmondi — it handles the full lifecycle from discovery to payment to review, with an admin layer for KYC verification and platform moderation.
+Finding parking in Gulshan, Banani or Dhanmondi often means circling the block, while driveways a few metres away sit empty. ParkShare connects the two.
+
+| For drivers | For hosts |
+|---|---|
+| See the price before you ask | Keep **85%** of every booking |
+| Pay only for the hours you need | Approve or decline each request |
+| Pay only after the host says yes | Set your own hours and price |
+| Rate the space afterwards | Pause or remove a space when you like |
+
+Every account is checked by an admin before it can book or host.
 
 ```
-Driver                    Host                      Admin
-──────                    ────                      ─────
-Search spots on map  →    List driveway         →   Review KYC requests
-Book by the hour     →    Approve / reject      →   Moderate users & spots
-Pay with Stripe      →    Track earnings        →   Platform analytics
-Leave a review       →    Manage availability   →   Review moderation
+Request a time  →  Host approves  →  Driver pays  →  Park  →  Review
 ```
 
 ---
 
-## Screenshots
+## What's new: the Black & Lime release
 
-Taken from the app running with demo data.
+A full redesign of all four areas (public, driver, host, admin), plus a round of flow fixes.
 
-<p><img src="design/screenshots/home.png" alt="Home page" width="49%"> <img src="design/screenshots/space.png" alt="A space, seen by a driver" width="49%"></p>
-<p><img src="design/screenshots/driver-home.png" alt="Driver home" width="49%"> <img src="design/screenshots/checkout.png" alt="Review and pay" width="49%"></p>
-<p><img src="design/screenshots/host-home.png" alt="Host home" width="49%"> <img src="design/screenshots/host-earnings.png" alt="Host earnings" width="49%"></p>
-<p><img src="design/screenshots/admin-home.png" alt="Admin dashboard" width="49%"> <img src="design/screenshots/admin-id-requests.png" alt="Admin ID requests" width="49%"></p>
-
-On a phone:
-
-<p><img src="design/screenshots/phone-bookings.png" alt="Driver bookings" width="24%"> <img src="design/screenshots/phone-checkout.png" alt="Review and pay" width="24%"> <img src="design/screenshots/phone-host-requests.png" alt="Booking requests" width="24%"> <img src="design/screenshots/phone-earnings.png" alt="Earnings" width="24%"></p>
+- **New brand.** Logo, colours, type and voice, written up in the [brand kit](design/brand/README.md).
+- **Every screen rebuilt** on one set of shared components, for both desktop and phone.
+- **Booking, payment and ID-check flows repaired**, including refunds on cancellation.
+- **Stripe webhook**, so a payment is recorded even if the driver closes the tab.
+- **Fairer ratings:** a space's score counts only reviews about the host.
+- **Safer defaults:** demo accounts show on the dev server only, and Docker seeds them only when asked.
 
 ---
 
-## Portals
+## A look around
 
-<table>
-<tr>
-<td width="33%" valign="top">
+Screens from the app running with demo data.
 
-### 🚗 Driver
-- Map-based search sorted by distance, with price, size & rating filters
-- Hourly booking with 15-min precision
-- Stripe checkout + instant confirmation
-- Booking history, cancellations & refunds
-- Post-stay reviews
+### Drivers
 
-</td>
-<td width="33%" valign="top">
+<p><img src="design/screenshots/driver-home.png" alt="Driver home" width="49%"> <img src="design/screenshots/space.png" alt="A space" width="49%"></p>
+<p><img src="design/screenshots/driver-bookings.png" alt="Driver bookings" width="49%"> <img src="design/screenshots/checkout.png" alt="Review booking" width="49%"></p>
+<p><img src="design/screenshots/payment.png" alt="Card payment in test mode" width="49%"></p>
 
-### 🏠 Host
-- List a driveway in under 5 minutes
-- Approve or reject booking requests
-- Earnings dashboard + transaction history
-- Pause, edit or remove spots anytime
-- Spot image uploads
+### Hosts
 
-</td>
-<td width="33%" valign="top">
+<p><img src="design/screenshots/host-home.png" alt="Host home" width="49%"> <img src="design/screenshots/host-spaces.png" alt="My spaces" width="49%"></p>
+<p><img src="design/screenshots/host-requests.png" alt="Booking requests" width="49%"> <img src="design/screenshots/host-earnings.png" alt="Earnings" width="49%"></p>
 
-### ⚙️ Admin
-- KYC request queue — approve or reject with conflict detection
-- User & spot moderation
-- Review management
-- Platform-wide stats (users, revenue, bookings)
+### Admin
 
-</td>
-</tr>
-</table>
+<p><img src="design/screenshots/admin-home.png" alt="Admin dashboard" width="49%"> <img src="design/screenshots/admin-id-requests.png" alt="ID requests" width="49%"></p>
+<p><img src="design/screenshots/admin-users.png" alt="Users" width="49%"></p>
+
+### Getting in
+
+<p><img src="design/screenshots/sign-in.png" alt="Sign in" width="32%"> <img src="design/screenshots/sign-up.png" alt="Sign up" width="32%"> <img src="design/screenshots/how-it-works.png" alt="How it works" width="32%"></p>
+
+### On a phone
+
+<p><img src="design/screenshots/phone-home.png" alt="Home" width="24%"> <img src="design/screenshots/phone-driver-home.png" alt="Driver home" width="24%"> <img src="design/screenshots/phone-space.png" alt="A space" width="24%"> <img src="design/screenshots/phone-checkout.png" alt="Review booking" width="24%"></p>
+<p><img src="design/screenshots/phone-bookings.png" alt="Driver bookings" width="24%"> <img src="design/screenshots/phone-host-home.png" alt="Host home" width="24%"> <img src="design/screenshots/phone-host-requests.png" alt="Booking requests" width="24%"> <img src="design/screenshots/phone-earnings.png" alt="Earnings" width="24%"></p>
+
+---
+
+## Features
+
+**Driver:** map search by distance with price, vehicle size and rating filters; hourly booking in 15-minute steps; card payment (Stripe, test mode); booking history, cancellations and refunds; reviews and notifications.
+
+**Host:** list a space step by step with photos; approve or decline requests; earnings and transaction history; edit, pause or remove spaces.
+
+**Admin:** ID request queue with duplicate NID and plate warnings; user, space and review moderation; platform stats.
 
 ---
 
@@ -109,9 +100,9 @@ On a phone:
 | Styling | Tailwind CSS | Utility-first, consistent design tokens |
 | Routing | React Router v6 | Nested layouts per role |
 | Backend | Node.js + Express | Lightweight, all routes in one file |
-| Database | Supabase (PostgreSQL) | Realtime-ready, RLS, instant REST API |
+| Database | Supabase (PostgreSQL) | Hosted Postgres with a REST API |
 | Auth | JWT + Passport.js | Stateless; Google OAuth 2.0 support |
-| Payments | Stripe | Payment intents + webhook-ready refunds |
+| Payments | Stripe | Payment intents, webhook and refunds |
 | Uploads | Multer (local disk) | Avatar + spot image handling |
 | Container | Docker + Compose | One-command local stack |
 
@@ -124,22 +115,23 @@ On a phone:
 - Node.js 18+
 - [Supabase](https://supabase.com) project (free tier works)
 - [Stripe](https://stripe.com) account (test mode)
+- A Google Maps API key
 - Google OAuth credentials — [console.cloud.google.com](https://console.cloud.google.com)
 
 ### Install & run
 
 ```bash
 # 1. Clone
-git clone https://github.com/your-username/ParkShare-App.git
-cd ParkShare-App
+git clone https://github.com/SowadHossain/ParkShare-v2.git
+cd ParkShare-v2
 
 # 2. Install dependencies
 cd server && npm install && cd ../client && npm install && cd ..
 
 # 3. Add environment files (see below)
 
-# 4. Seed the database
-cd server && node seed.js
+# 4. Run server/supabase_setup.sql in the Supabase SQL editor, then seed
+(cd server && node seed.js)
 
 # 5. Start dev servers (two terminals)
 cd server && npm run dev      # → localhost:5000
@@ -165,6 +157,8 @@ SERVER_URL=http://localhost:5000
 **`client/.env`**
 ```env
 VITE_API_URL=http://localhost:5000/api
+VITE_GOOGLE_MAPS_API_KEY=your_maps_key
+VITE_STRIPE_PUBLISHABLE_KEY=pk_test_xxxx
 ```
 
 ### Existing databases
@@ -236,7 +230,7 @@ Register / Google signup
 ## Project Structure
 
 ```
-ParkShare-App/
+ParkShare-v2/
 │
 ├── client/                        # Vite + React
 │   └── src/
@@ -259,8 +253,9 @@ ParkShare-App/
 │   │   └── roleMiddleware.js      # Role-based access control
 │   ├── models/                    # Query helpers (User, Spot, Booking…)
 │   ├── seed.js                    # Demo data seeder
-│   └── index.js                   # All API routes (~1,200 lines)
+│   └── index.js                   # All API routes
 │
+├── design/                        # Brand kit and screenshots
 └── docker-compose.yml
 ```
 
@@ -314,8 +309,6 @@ North South University · Group 05 · Spring 2026
 
 <br/>
 
-[![MIT License](https://img.shields.io/badge/license-MIT-C8FF3D?style=flat-square&labelColor=0E0E0C)](LICENSE)
-&nbsp;
 [![NSU](https://img.shields.io/badge/NSU-CSE482-C8FF3D?style=flat-square&labelColor=0E0E0C)](https://northsouth.edu)
 
 </div>
