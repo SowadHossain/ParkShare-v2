@@ -1,6 +1,5 @@
-import { NavLink, Outlet, useNavigate, useLocation } from 'react-router-dom'
+import { Navigate, NavLink, Outlet, useNavigate, useLocation } from 'react-router-dom'
 import { useAuth } from '../../context/AuthContext.jsx'
-import { useEffect } from 'react'
 import Logo from '../../components/UI/Logo.jsx'
 import MobileHeader from '../../components/UI/MobileMenu.jsx'
 
@@ -19,11 +18,9 @@ export default function AdminLayout() {
   const navigate = useNavigate()
   const { key } = useLocation()
 
-  useEffect(() => {
-    if (!loading && (!user || user.role !== 'admin')) navigate('/login', { replace: true })
-  }, [user, loading, navigate])
-
-  if (loading || !user) return null
+  if (loading) return null
+  if (!user) return <Navigate to="/login" replace />
+  if (user.role !== 'admin') return <Navigate to={`/${user.role}/dashboard`} replace />
 
   const quiet = 'w-full flex items-center px-3 min-h-[44px] rounded-control text-sm text-paper/70 hover:text-paper transition-colors'
 

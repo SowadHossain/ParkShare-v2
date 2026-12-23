@@ -720,8 +720,9 @@ app.get('/api/reviews/user/:userId', async (req, res) => {
 
 app.get('/api/reviews/spot/:spotId', async (req, res) => {
   try {
-    const reviews = await Review.getBySpot(req.params.spotId)
-    res.json(reviews)
+    const spot = await Spot.findById(req.params.spotId)
+    if (!spot) return res.status(404).json({ message: 'Space not found' })
+    res.json(await Review.getBySpot(spot.id, spot.host_id))
   } catch (err) {
     res.status(500).json({ message: 'Server error' })
   }

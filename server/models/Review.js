@@ -29,11 +29,13 @@ const Review = {
     return data || []
   },
 
-  async getBySpot(spotId) {
+  // Only what drivers said about the host and space; the host's reviews of drivers share the spot_id.
+  async getBySpot(spotId, hostId) {
     const { data, error } = await supabase
       .from('v_reviews')
       .select('*')
       .eq('spot_id', spotId)
+      .eq('reviewee_id', hostId)
       .order('created_at', { ascending: false })
     if (error) throw error
     return data || []

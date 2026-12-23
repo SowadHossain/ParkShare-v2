@@ -48,6 +48,21 @@ Leave a review       →    Manage availability   →   Review moderation
 
 ---
 
+## Screenshots
+
+Taken from the app running with demo data.
+
+<p><img src="design/screenshots/home.png" alt="Home page" width="49%"> <img src="design/screenshots/space.png" alt="A space, seen by a driver" width="49%"></p>
+<p><img src="design/screenshots/driver-home.png" alt="Driver home" width="49%"> <img src="design/screenshots/checkout.png" alt="Review and pay" width="49%"></p>
+<p><img src="design/screenshots/host-home.png" alt="Host home" width="49%"> <img src="design/screenshots/host-earnings.png" alt="Host earnings" width="49%"></p>
+<p><img src="design/screenshots/admin-home.png" alt="Admin dashboard" width="49%"> <img src="design/screenshots/admin-id-requests.png" alt="Admin ID requests" width="49%"></p>
+
+On a phone:
+
+<p><img src="design/screenshots/phone-bookings.png" alt="Driver bookings" width="24%"> <img src="design/screenshots/phone-checkout.png" alt="Review and pay" width="24%"> <img src="design/screenshots/phone-host-requests.png" alt="Booking requests" width="24%"> <img src="design/screenshots/phone-earnings.png" alt="Earnings" width="24%"></p>
+
+---
+
 ## Portals
 
 <table>
@@ -151,6 +166,10 @@ SERVER_URL=http://localhost:5000
 ```env
 VITE_API_URL=http://localhost:5000/api
 ```
+
+### Existing databases
+
+If your Supabase project was set up before the rating fix, run `server/migrations/002_rate_spaces_by_driver_reviews.sql` once in the SQL editor.
 
 ### Stripe webhook
 

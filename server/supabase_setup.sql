@@ -141,7 +141,7 @@ SELECT
 FROM spots s
 JOIN users u ON u.id = s.host_id
 LEFT JOIN bookings b ON b.spot_id = s.id
-LEFT JOIN reviews  r ON r.booking_id = b.id
+LEFT JOIN reviews  r ON r.booking_id = b.id AND r.reviewee_id = s.host_id
 GROUP BY s.id, u.name, u.phone;
 
 -- v_bookings: bookings joined with spot, driver, and host details
@@ -266,7 +266,7 @@ BEGIN
   FROM spots s
   JOIN users    u  ON u.id = s.host_id
   LEFT JOIN bookings bk ON bk.spot_id = s.id
-  LEFT JOIN reviews  r  ON r.booking_id = bk.id
+  LEFT JOIN reviews  r  ON r.booking_id = bk.id AND r.reviewee_id = s.host_id
   WHERE s.is_active = true
     AND (p_lat IS NULL OR s.latitude  BETWEEN p_lat - v_lat_delta AND p_lat + v_lat_delta)
     AND (p_lng IS NULL OR s.longitude BETWEEN p_lng - v_lng_delta AND p_lng + v_lng_delta)
