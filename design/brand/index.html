@@ -1,0 +1,103 @@
+﻿<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ParkShare • Brand and interface guide</title>
+<link rel="icon" href="assets/app-icon.svg">
+<link rel="stylesheet" href="tokens.css">
+<style>
+@font-face{font-family:"DM Sans";src:url(assets/dm.ttf)}
+@font-face{font-family:"JetBrains Mono";src:url(assets/mono.ttf)}
+*{box-sizing:border-box}
+body{margin:0;color:var(--ps-ink);background:var(--ps-paper);font:16px/1.55 var(--ps-sans)}
+main,header{width:min(1160px,92%);margin:auto}
+header,nav,.row{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap}
+header{padding:24px 0;border-bottom:1px solid}
+nav{gap:20px}
+a{color:inherit;text-underline-offset:4px;display:inline-flex;align-items:center;min-height:44px}
+:focus-visible{outline:3px solid var(--ps-ink);outline-offset:4px;box-shadow:0 0 0 4px var(--ps-paper)}
+h1,h2,h3,p{margin:0}
+h1,h2{font-weight:750;letter-spacing:-.055em;line-height:1.04;text-wrap:balance}
+h1{font-size:clamp(48px,7.6vw,110px);margin:36px 0 20px}
+h2{font-size:clamp(36px,5vw,68px);margin:12px 0 32px}
+h3{font-size:22px;letter-spacing:-.035em;line-height:1.2;margin-bottom:10px}
+p{max-width:65ch;color:var(--ps-secondary)}
+section{padding:60px 0;border-bottom:1px solid}
+small,code,.price{font:550 14px/1.5 var(--ps-mono)}
+small{letter-spacing:.06em;text-transform:uppercase}
+.grid,.pair,.swatches{display:grid;grid-template-columns:repeat(3,1fr);gap:32px}
+.pair{grid-template-columns:1fr 1fr;gap:16px}
+.panel{display:grid;place-items:center;background:var(--ps-lime);aspect-ratio:2;margin-bottom:16px}
+.panel img{width:68%}
+.dark{background:var(--ps-ink);color:var(--ps-paper)}
+.swatches{grid-template-columns:repeat(4,1fr);gap:0;margin-bottom:32px}
+.swatches div{padding:20px;display:flex;flex-direction:column;justify-content:space-between;min-height:150px;border:1px solid #0e0e0c30}
+.sample{background:var(--ps-surface);padding:clamp(16px,3vw,40px);border-radius:16px}
+.sample .row{padding:12px 0;border-top:1px solid var(--ps-secondary)}
+.price{font-size:20px}
+.action{background:var(--ps-lime);color:var(--ps-ink);font-weight:700;text-align:center;padding:12px;border:1px solid;border-radius:10px;min-height:48px;margin-top:16px}
+article+article{margin-top:24px}
+footer{padding:40px 0}
+@media(max-width:760px){.grid,.pair,.swatches{grid-template-columns:1fr}.swatches{grid-template-columns:1fr 1fr}.swatches div{min-height:120px;padding:12px}section{padding:36px 0}nav{gap:14px}.pair{gap:28px}}
+@media print{nav{display:none}section,article,.sample{break-inside:avoid}*{print-color-adjust:exact}section{padding:24px 0}}
+</style>
+<header><img width="172" src="assets/logo.svg" alt="ParkShare"><nav><a href="#logo">Logo</a><a href="#style">Styles</a><a href="#ui">Components</a><a href="#flows">Flows</a></nav></header>
+<main>
+<section>
+<small>Dhaka / Brand &amp; interface guide / 01</small>
+<h1>Park by the hour.</h1>
+<p style="font-size:20px">Drivers need to know where to turn, what they’ll pay and whether the space is theirs. Hosts need to know who’s arriving and when. Give those answers first.</p>
+<a href="board.png" style="display:block;margin-top:36px"><img style="display:block;width:100%" src="board.png" alt="Identity board with the open P, a Dhaka driveway sign, map markers and parking pass"></a>
+</section>
+<section id="logo"><small>01 / Identity</small><h2>Leave the entrance open.</h2>
+<div class="pair">
+<div><div class="panel"><img src="assets/logo.svg" alt="ParkShare in ink on lime"></div><a href="assets/logo.svg">Primary SVG</a> · <a href="assets/logo.png">PNG</a></div>
+<div><div class="panel dark"><img src="assets/logo-reverse.svg" alt="ParkShare in lime and paper on ink"></div><a href="assets/logo-reverse.svg">Reverse SVG</a> · <a href="assets/logo-reverse.png">PNG</a></div>
+</div>
+<div class="grid" style="margin-top:32px">
+<div><h3>The open P</h3><p>The upright and curved return trace a parking bay. The diagonal cut leaves room to enter. Keep this gap clear at every size.</p><a href="assets/mark.svg">Ink mark</a> · <a href="assets/mark-lime.svg">Lime mark</a></div>
+<div><h3>Scale &amp; spacing</h3><p>Keep a quarter of the mark’s height clear on all sides. Use the full logo at 120 px wide or above. Below that, use the mark alone down to 16 px. Never stretch, outline or close the opening.</p></div>
+<div><img src="assets/app-icon.svg" width="64" alt="Lime app icon"><h3>Small surfaces</h3><p>Use the square icon for shortcuts and avatars. Use price labels on maps so drivers can compare spaces.</p><a href="assets/app-icon.svg">Icon SVG</a> · <a href="assets/app-icon.png">1024 px PNG</a></div>
+</div></section>
+<section id="style"><small>02 / Foundations</small><h2>One signal colour.</h2>
+<div class="swatches"><div class="dark"><b>Ink</b><code>#0E0E0C</code></div><div><b>Paper</b><code>#F6F4EE</code></div><div style="background:var(--ps-surface)"><b>Stone</b><code>#E8E4D7</code></div><div style="background:var(--ps-lime)"><b>Lime</b><code>#C8FF3D</code></div></div>
+<div class="grid">
+<div><h3>Attention</h3><p>Use ink on paper for reading. Reserve lime for the next action or selected marker. Give lime controls an ink border on light surfaces. Use #605D54 for supporting text. Keep the original #8A8275 for decoration.</p></div>
+<div><h3>DM Sans</h3><p>Set page titles at 40/44 px, 700 weight. Use 32/36 on phones. Section titles use 24/30 at 700. Body and inputs use 16/24 at 400. Labels use 14/20 at 600.</p></div>
+<div><h3 class="price">৳80 × 2 h</h3><p>Use JetBrains Mono for prices, times and booking codes at 14/20 or 20/28. Let Bengali glyphs fall back to a supported local font. Test the taka sign and Bangla street names on actual devices.</p></div>
+<div><h3>Layout</h3><p>Use 4 px increments. Allow 8 px between related controls, 16 inside cards and 32 between groups. Below 768 px use one column and 16 px gutters. From 768 use 24 px gutters. At 1024 pair a 360 px list with a flexible map.</p></div>
+<div><h3>Photography</h3><p>Show the approach from the road, the open gate and the full bay in daylight. Include a familiar landmark where appropriate. Conceal plates, faces and house numbers in public images. Keep listing photos accurate.</p></div>
+<div><h3>Voice</h3><p>Use “space” for the listing and “booking” for the stay. Name the actor and the next step. Write “The host declined your request. Choose another space.” Avoid unexplained codes and promises of availability.</p></div>
+</div><a href="tokens.css" style="margin-top:24px">Open CSS tokens</a></section>
+<section id="ui"><small>03 / Components</small><h2>Make the commitment clear.</h2>
+<div class="pair">
+<div>
+<article><h3>Actions</h3><p>Use one filled action per decision. Name the outcome, including the total when charging. Use an outlined secondary action. Keep destructive actions separate and show the refund impact before cancellation.</p></article>
+<article><h3>Inputs</h3><p>Use persistent labels, 48 px controls and 10 px corners. Explain errors below the field and focus the first invalid input. Preserve valid entries. Use 15-minute steps and show the date on both sides of midnight.</p></article>
+<article><h3>Status</h3><p>Pair a word with an icon or shape. Keep approval and payment separate. Use these colours on paper.</p>
+<div style="margin-top:12px;font-weight:700"><div style="color:var(--ps-warning)">◷ Awaiting host approval</div><div style="color:var(--ps-success)">✓ Booking confirmed</div><div style="color:var(--ps-danger)">! Payment failed</div></div></article>
+</div>
+<div class="sample"><small>Example / Booking review</small><h3 style="font-size:30px;margin:24px 0 8px">Road 11, Banani</h3><p style="margin-bottom:24px">Covered driveway · Fits a sedan</p>
+<div class="row"><b>12 Jan</b><code>10:00–12:00 Dhaka</code></div>
+<div class="row"><span>2 hours × ৳80</span><code>৳160</code></div>
+<div class="row"><span>Service fee</span><code>৳10</code></div>
+<div class="row"><b>Total</b><b class="price">৳170</b></div>
+<div class="action">Pay ৳170</div><p style="font-size:14px;margin-top:16px">Illustrative amounts only. Use the current booking quote for every line and the final action.</p></div>
+</div></section>
+<section id="flows"><small>04 / Product behaviour</small><h2>From search to arrival.</h2>
+<div class="grid">
+<div><h3>Find a space</h3><p>Always offer a list alongside the map. If location access is denied, accept an area or landmark. Sync the selected pin and result, preserve filters on return and offer “Search this area” after a pan.</p></div>
+<div><h3>Check the fit</h3><p>Show vehicle limits, covered or open access, available hours and hourly rate before requesting a booking. When a slot disappears, keep the search and offer the closest available time.</p></div>
+<div><h3>Pay once</h3><p>Disable repeat submission while paying. Announce “Checking payment” on an uncertain response and check the booking before offering a retry. Show confirmation only after the server verifies the required steps.</p></div>
+<div><h3>Arrive</h3><p>Put the entrance photo, directions, booking code and end time first on an active stay. Restrict private access instructions to the confirmed driver. After the stay, offer a receipt and review.</p></div>
+<div><h3>Host a driver</h3><p>Preview the listing before publishing. Show the requested interval, vehicle and host earnings together. Recheck for overlap on approval. If another booking won the slot, refresh the calendar and explain why.</p></div>
+<div><h3>Verify identity</h3><p>Explain why ID is required before collection. Mask ID numbers in queues. Distinguish pending, approved, rejected and resubmission requested. Give a specific correction when requesting resubmission. Recheck stale reviews before saving.</p></div>
+</div></section>
+<section><small>05 / Release checks</small><h2>Test at the kerb.</h2>
+<div class="grid">
+<div><h3>Reach &amp; read</h3><p>Check 320 px width and 200% zoom. Allow 44 × 44 px hit areas with 8 px gaps. Keep totals visible above sticky actions and the mobile keyboard. Meet 4.5:1 for normal text and 3:1 for meaningful graphics and controls.</p></div>
+<div><h3>Keyboard &amp; speech</h3><p>Complete a booking without the map or mouse. Use a visible two-tone focus ring. Return focus after dialogs. Announce changed totals, errors and payment results to screen readers. Give icon buttons accessible names.</p></div>
+<div><h3>Slow connections</h3><p>Test offline search, no results, double taps and a lost payment response. Distinguish “No spaces available” from “Couldn’t load spaces”. Use 160 ms transitions and skip animated pans and slides with reduced motion.</p></div>
+</div></section>
+<footer class="row"><img src="assets/logo.svg" width="132" alt="ParkShare"><a href="#">Back to top ↑</a></footer>
+</main></html>

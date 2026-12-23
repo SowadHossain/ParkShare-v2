@@ -1,0 +1,17 @@
+:root {
+  --ps-ink: #0E0E0C;
+  --ps-paper: #F6F4EE;
+  --ps-surface: #E8E4D7;
+  --ps-lime: #C8FF3D;
+  --ps-secondary: #605D54;
+  --ps-success: #116143;
+  --ps-warning: #805000;
+  --ps-danger: #A32824;
+  --ps-sans: "DM Sans", "Nirmala UI", sans-serif;
+  --ps-mono: "JetBrains Mono", "Nirmala UI", monospace;
+  --ps-unit: 4px;
+  --ps-control-height: 48px;
+  --ps-control-radius: 10px;
+  --ps-panel-radius: 16px;
+  --ps-duration: 160ms;
+}
