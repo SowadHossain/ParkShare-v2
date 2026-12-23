@@ -6,7 +6,8 @@ import Button from '../../../components/UI/Button.jsx'
 import Field, { FormError } from '../../../components/UI/Field.jsx'
 import { GoogleSignIn } from '../components/AuthParts.jsx'
 
-const DEMO_ACCOUNTS = [
+// Shown on the dev server only; a production build never offers them.
+const DEMO_ACCOUNTS = !import.meta.env.DEV ? [] : [
   { email: 'driver@demo.com', password: 'password123', role: 'Driver' },
   { email: 'host@demo.com', password: 'password123', role: 'Host' },
   { email: 'admin@demo.com', password: 'password123', role: 'Admin' },
@@ -70,15 +71,17 @@ export default function Login() {
             <Link to="/register" className="font-semibold text-ink underline underline-offset-4">Create an account</Link>
           </p>
 
-          <details className="mt-8 border-t border-ink/20 pt-2">
-            <summary className="min-h-[44px] flex items-center cursor-pointer text-sm font-semibold">Use a demo account</summary>
-            <div className="flex flex-wrap gap-2 pt-1">
-              {DEMO_ACCOUNTS.map(({ role, email, password }) => (
-                <Button key={role} variant="secondary" onClick={() => setForm({ email, password })}>{role}</Button>
-              ))}
-            </div>
-            <p className="mt-2 text-sm text-muted">Fills in the form above. Then choose Sign in.</p>
-          </details>
+          {DEMO_ACCOUNTS.length > 0 && (
+            <details className="mt-8 border-t border-ink/20 pt-2">
+              <summary className="min-h-[44px] flex items-center cursor-pointer text-sm font-semibold">Use a demo account</summary>
+              <div className="flex flex-wrap gap-2 pt-1">
+                {DEMO_ACCOUNTS.map(({ role, email, password }) => (
+                  <Button key={role} variant="secondary" onClick={() => setForm({ email, password })}>{role}</Button>
+                ))}
+              </div>
+              <p className="mt-2 text-sm text-muted">Fills in the form above. Then choose Sign in.</p>
+            </details>
+          )}
         </div>
       </div>
 

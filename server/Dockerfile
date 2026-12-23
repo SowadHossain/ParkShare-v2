@@ -5,4 +5,5 @@ COPY package*.json ./
 RUN npm ci
 COPY . .
 EXPOSE 5000
-CMD ["sh", "-c", "node seed.js && node index.js"]
+# seed.js resets the demo accounts, admin included, to a public password. Opt in for local use only.
+CMD ["sh", "-c", "if [ \"$SEED_DEMO\" = true ]; then node seed.js || exit 1; fi; exec node index.js"]

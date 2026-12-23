@@ -24,6 +24,7 @@ services:
       - ./server/.env
     environment:
       DATABASE_URL: postgresql://postgres:giga1236767@db:5432/parkshare
+      SEED_DEMO: "true" # local only: demo accounts with a public password
     depends_on:
       db:
         condition: service_healthy

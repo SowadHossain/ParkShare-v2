@@ -142,6 +142,7 @@ JWT_SECRET=a_long_random_string
 GOOGLE_CLIENT_ID=xxxx.apps.googleusercontent.com
 GOOGLE_CLIENT_SECRET=GOCSPX-xxxx
 STRIPE_SECRET_KEY=sk_test_xxxx
+STRIPE_WEBHOOK_SECRET=whsec_xxxx
 CLIENT_URL=http://localhost:5173
 SERVER_URL=http://localhost:5000
 ```
@@ -150,6 +151,17 @@ SERVER_URL=http://localhost:5000
 ```env
 VITE_API_URL=http://localhost:5000/api
 ```
+
+### Stripe webhook
+
+The webhook marks a booking paid even if the driver closes the tab right after paying.
+
+- **Live:** in the Stripe dashboard, add the endpoint `https://<your-api>/api/payments/webhook` for the `payment_intent.succeeded` event, and put its signing secret in `STRIPE_WEBHOOK_SECRET`.
+- **Local:** run `stripe listen --forward-to localhost:5000/api/payments/webhook` and use the secret it prints.
+
+### Demo accounts
+
+`node seed.js` creates demo accounts (admin included) with a public password, so never run it against a live database. The sign-in page offers them on the dev server only. Docker runs the seed only when `SEED_DEMO=true`, which `docker-compose.yml` sets for local use.
 
 ### Docker (optional)
 
